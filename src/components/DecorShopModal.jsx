@@ -122,8 +122,8 @@ export default function DecorShopModal({ shop, onClose }) {
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-black text-xs sm:text-sm truncate">{item.name}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-black text-xs sm:text-sm leading-tight">{item.name}</span>
                       <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-[#F8FAFC] border border-[#CBD5E1] text-[9px] font-black text-[#64748B]">
                         {SLOT_LABEL_DICT[item.slotId]}
                       </span>

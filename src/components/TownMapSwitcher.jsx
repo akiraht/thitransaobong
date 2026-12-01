@@ -174,8 +174,8 @@ export default function TownMapSwitcher({
           aria-label="Mở bản đồ chọn phân khu"
           title="Chọn phân khu bản đồ"
           style={{
-            top: 'calc(max(0.6rem, env(safe-area-inset-top)) + 48px)',
-            right: 'max(0.65rem, env(safe-area-inset-right))',
+            top: 'max(0.3rem, env(safe-area-inset-top))',
+            left: 'max(0.5rem, env(safe-area-inset-left))',
           }}
           className="fixed z-[890] flex flex-col items-center cursor-pointer pointer-events-auto select-none active:scale-95 transition-transform"
         >
@@ -230,6 +230,8 @@ export default function TownMapSwitcher({
             <div className={`p-3.5 grid gap-3 ${isShortLandscape ? 'grid-cols-4' : 'grid-cols-2'}`}>
               {MAP_NAV_LIST.map((item) => {
                 const isActive = currentMapId === item.id;
+                const isLocked = !isMapUnlockedAtLevel(item.id, currentLevel);
+                const reqLv = getMapUnlockLevel(item.id);
                 return (
                   <div
                     key={item.id}
@@ -238,7 +240,7 @@ export default function TownMapSwitcher({
                     onClick={() => handleChooseMap(item.id)}
                     className={`relative flex flex-col items-center cursor-pointer select-none transition-transform active:scale-95 ${
                       isActive ? 'scale-105' : ''
-                    }`}
+                    } ${isLocked ? 'opacity-75 grayscale-[45%]' : ''}`}
                   >
                     <div
                       className={`relative z-10 ${
@@ -253,8 +255,14 @@ export default function TownMapSwitcher({
                         draggable={false}
                         className={`${isShortLandscape ? 'w-14 h-14' : 'w-20 h-20'} object-contain`}
                       />
-                      <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FFE066] border-2 border-[#593A47] text-[9px] font-black text-[#593A47] flex items-center justify-center">
-                        {item.houseCount}
+                      <span
+                        className={`absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full border-2 text-[9px] font-black flex items-center justify-center ${
+                          isLocked
+                            ? 'bg-[#593A47] border-[#FFE066] text-[#FFE066]'
+                            : 'bg-[#FFE066] border-[#593A47] text-[#593A47]'
+                        }`}
+                      >
+                        {isLocked ? '🔒' : item.houseCount}
                       </span>
                     </div>
                     <div className={`relative -mt-1.5 ${isShortLandscape ? 'w-24 h-7' : 'w-32 h-9'} flex items-center justify-center`}>
@@ -265,11 +273,11 @@ export default function TownMapSwitcher({
                         className="absolute inset-0 w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(89,58,71,0.25)]"
                       />
                       <span className="relative z-10 text-[10px] font-black text-[#593A47] whitespace-nowrap [text-shadow:0_1px_0_rgba(255,255,255,0.9)]">
-                        {item.shortTitle}
+                        {isLocked ? `🔒 ${item.shortTitle}` : item.shortTitle}
                       </span>
                     </div>
                     <span className="text-[9.5px] font-bold text-[#7D5867] mt-0.5 text-center leading-tight">
-                      {isActive ? '📍 Đang ở đây' : item.subtitle}
+                      {isLocked ? `🔒 Mở ở LV.${reqLv}` : isActive ? '📍 Đang ở đây' : item.subtitle}
                     </span>
                   </div>
                 );

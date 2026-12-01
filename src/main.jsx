@@ -1,7 +1,8 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import RotateDeviceOverlay from './components/RotateDeviceOverlay.jsx';
+import { SPA_NAVIGATE_EVENT } from './utils/spaNav.js';
 import './index.css';
 
 // Tách hoàn toàn bundle của Admin & Mini-Game khỏi trang Thị Trấn chính
@@ -15,9 +16,8 @@ const isAdminRoute = () => {
   return host === 'manunit' || host.startsWith('manunit.');
 };
 
-const isMiniGameRoute = () => {
-  if (typeof window === 'undefined') return false;
-  const path = window.location.pathname.toLowerCase();
+const isMiniGamePath = (pathname) => {
+  const path = (pathname || '').toLowerCase();
   return path === '/minigame' || path.startsWith('/minigame/');
 };
 
@@ -30,6 +30,20 @@ function RouteLoading() {
 }
 
 function RootRouter() {
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+
+  useEffect(() => {
+    const syncPath = () => setPathname(window.location.pathname || '/');
+    window.addEventListener('popstate', syncPath);
+    window.addEventListener(SPA_NAVIGATE_EVENT, syncPath);
+    return () => {
+      window.removeEventListener('popstate', syncPath);
+      window.removeEventListener(SPA_NAVIGATE_EVENT, syncPath);
+    };
+  }, []);
+
   if (isAdminRoute()) {
     return (
       <Suspense fallback={<RouteLoading />}>
@@ -37,12 +51,12 @@ function RootRouter() {
       </Suspense>
     );
   }
-  if (isMiniGameRoute()) {
+  if (isMiniGamePath(pathname)) {
     return (
       <>
         <RotateDeviceOverlay />
         <Suspense fallback={<RouteLoading />}>
-          <MiniGameRouterPage />
+          <MiniGameRouterPage currentPath={pathname} />
         </Suspense>
       </>
     );

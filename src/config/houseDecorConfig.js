@@ -64,8 +64,8 @@ export const MAP_DECOR_SHOPS = {
     roofColor: '#FF85A9',
     borderColor: '#D97706',
     x: 76.0,
-    y: 85.5,
-    scale: 1.0,
+    y: 88.2,
+    scale: 0.92,
     greeting: 'Chào bạn! Ghé Sạp Hoa & Đèn Sao chọn vài món ấm áp trang trí cho Ngôi Nhà của bạn nhé!',
   },
   map_astronomy_valley: {

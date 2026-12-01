@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CHARACTER_SPRITES } from '../data/characterSprites';
 import BadgeArt from './BadgeArt';
 import ResidentAuthPanel from './ResidentAuthPanel';
@@ -36,6 +36,13 @@ export default function UserHouseModal({
 }) {
   const [selectedBadgeDetail, setSelectedBadgeDetail] = useState(null);
   const [skinFilter, setSkinFilter] = useState('all');
+  const bodyScrollRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen && bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
+  }, [isOpen, residentTab]);
 
   // Form Tab Thông Tin (Email, SĐT, Ngày sinh - không bắt buộc)
   const [emailInput, setEmailInput] = useState(resident?.email || '');
@@ -86,9 +93,9 @@ export default function UserHouseModal({
     >
       <div className="kawaii-card w-full max-w-3xl max-h-[90dvh] flex flex-col bg-[#FFFDF9] overflow-hidden relative pop-in">
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-[#FFF3B0] via-[#FFE4EE] to-[#E2F9F0] border-b-[3px] border-[#593A47] flex items-center justify-between gap-2">
+        <div className="house-modal-header px-5 py-4 bg-gradient-to-r from-[#FFF3B0] via-[#FFE4EE] to-[#E2F9F0] border-b-[3px] border-[#593A47] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="w-10 h-10 rounded-2xl bg-white border-[2.5px] border-[#593A47] flex items-center justify-center text-xl shadow-[0_3px_0_#593A47]">
+            <span className="house-modal-icon w-10 h-10 rounded-2xl bg-white border-[2.5px] border-[#593A47] flex items-center justify-center text-xl shadow-[0_3px_0_#593A47]">
               🏡
             </span>
             <div>
@@ -97,7 +104,7 @@ export default function UserHouseModal({
                   ? `Ngôi Nhà Của ${resident.nickname} • Hồ Sơ Cư Dân`
                   : 'Đăng Ký Bảng Tên Ngôi Nhà & Thẻ Cư Dân'}
               </h3>
-              <p className="text-xs sm:text-sm font-bold text-[#7D5867]">
+              <p className="house-modal-subtitle text-xs sm:text-sm font-bold text-[#7D5867]">
                 Quản lý bởi Thị Trưởng Bác Mây Xốp • Đồng bộ qua Google Sheet
               </p>
             </div>
@@ -105,7 +112,7 @@ export default function UserHouseModal({
           <button
             type="button"
             onClick={onClose}
-            className="kawaii-btn w-9 h-9 bg-white hover:bg-[#FFE4EE] text-[#593A47] font-extrabold text-base flex items-center justify-center"
+            className="kawaii-btn w-9 h-9 bg-white hover:bg-[#FFE4EE] text-[#593A47] font-extrabold text-base flex items-center justify-center shrink-0"
           >
             ✕
           </button>
@@ -113,7 +120,7 @@ export default function UserHouseModal({
 
         {/* Tabs — CHỈ HIỂN THỊ KHI ĐÃ ĐĂNG NHẬP */}
         {resident.isLoggedIn && (
-          <div className="px-3 sm:px-5 pt-2.5 bg-[#FFF6FA] border-b-[2.5px] border-[#593A47] flex flex-wrap gap-1 sm:gap-1.5 shrink-0">
+          <div className="house-modal-tabs px-3 sm:px-5 pt-2.5 bg-[#FFF6FA] border-b-[2.5px] border-[#593A47] flex flex-wrap gap-1 sm:gap-1.5 shrink-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setResidentTab('card')}
@@ -184,7 +191,7 @@ export default function UserHouseModal({
         )}
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-5">
+        <div ref={bodyScrollRef} className="house-modal-body p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 sm:space-y-5">
           {resident.isLoggedIn && residentTab === 'decor' && <HouseDecorTab resident={resident} />}
           {!resident.isLoggedIn ? (
             <ResidentAuthPanel

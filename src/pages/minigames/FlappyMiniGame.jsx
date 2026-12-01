@@ -214,7 +214,7 @@ export default function FlappyMiniGame() {
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const computedW = Math.max(380, Math.min(1200, Math.round((rect.width / rect.height) * WORLD_H)));
+      const computedW = Math.max(380, Math.min(2600, Math.round((rect.width / rect.height) * WORLD_H)));
       worldWRef.current = computedW;
       if (canvasRef.current) {
         canvasRef.current.width = computedW;
@@ -489,7 +489,7 @@ export default function FlappyMiniGame() {
         ctx.restore();
 
         if (curPhase === 'ready') {
-          const boxW = Math.min(360, worldW - 48);
+          const boxW = Math.min(480, worldW - 36);
           const boxX = (worldW - boxW) / 2;
           ctx.save();
           drawRoundedRect(ctx, boxX, WORLD_H * 0.62, boxW, 80, 18);
@@ -502,10 +502,15 @@ export default function FlappyMiniGame() {
           ctx.fillStyle = '#593A47';
           ctx.font = '900 16px system-ui, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('Chạm màn hình / Click / Nhấn SPACE', worldW / 2, WORLD_H * 0.62 + 31);
+          ctx.fillText('Chạm màn hình / Click / Nhấn SPACE', worldW / 2, WORLD_H * 0.62 + 31, boxW - 24);
           ctx.fillStyle = '#D9386A';
           ctx.font = '800 13px system-ui, sans-serif';
-          ctx.fillText(`Né ⚡ Tia Sét & 🌵 Xương Rồng — Đủ ${DAILY_REWARD_GOAL}⭐ xong NV Ngày!`, worldW / 2, WORLD_H * 0.62 + 57);
+          ctx.fillText(
+            `Né ⚡ Tia Sét & 🌵 Xương Rồng — Đủ ${DAILY_REWARD_GOAL}⭐ xong NV Ngày!`,
+            worldW / 2,
+            WORLD_H * 0.62 + 57,
+            boxW - 24
+          );
           ctx.restore();
         }
       }
@@ -529,35 +534,19 @@ export default function FlappyMiniGame() {
       game={game}
       result={result}
       onRestart={resetWorld}
-      fullViewport
-      maxWidthClass="max-w-full"
+      themeBg="bg-[#BAE6FD]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#FFE2EC] border-2 border-[#593A47] text-[11px] font-black">
-          ⭐ {score} • 🏆 {bestScore}
+        <span className="px-2.5 py-1 rounded-full bg-white/90 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
+          {score >= DAILY_REWARD_GOAL ? '✅' : '🎯'} {score}/{DAILY_REWARD_GOAL} ⭐ • 🏆 {bestScore}
         </span>
       }
     >
-      <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
-        <div className="w-full shrink-0 px-3 py-1.5 rounded-2xl bg-white border-2 border-[#593A47] flex items-center justify-between text-xs font-black">
-          <span className={score >= DAILY_REWARD_GOAL ? 'text-[#16805D]' : 'text-[#593A47]'}>
-            {score >= DAILY_REWARD_GOAL
-              ? `✅ Đã đủ ${DAILY_REWARD_GOAL} sao NV Ngày! Bay tiếp phá kỷ lục!`
-              : `🎯 Mốc NV Ngày: ${score}/${DAILY_REWARD_GOAL} ⭐ (Né ⚡ Tia Sét & 🌵 Xương Rồng)`}
-          </span>
-          <span className="text-[#D9386A]">🏆 Kỷ lục: {bestScore}</span>
-        </div>
-
-        <div
-          ref={containerRef}
-          onPointerDown={handleCanvasPointerDown}
-          className="relative flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-[3px] border-[#593A47] shadow-[0_7px_0_#593A47] bg-[#BAE6FD] cursor-pointer touch-none"
-        >
-          <canvas ref={canvasRef} className="w-full h-full block" />
-        </div>
-
-        <p className="text-center text-[11px] font-bold text-[#7D5867] shrink-0">
-          Mobile: <strong>Chạm màn hình</strong> • PC: <strong>Click chuột</strong> hoặc nhấn phím <strong>Space</strong> để nhảy lên né ⚡ Tia Sét & 🌵 Cây Xương Rồng!
-        </p>
+      <div
+        ref={containerRef}
+        onPointerDown={handleCanvasPointerDown}
+        className="relative w-full h-full overflow-hidden bg-[#BAE6FD] cursor-pointer touch-none"
+      >
+        <canvas ref={canvasRef} className="w-full h-full block" />
       </div>
     </MiniGameShell>
   );

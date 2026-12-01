@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CharacterAvatar from './CharacterAvatar';
 import { SafeStorage, getTodayDateString } from '../utils/storage';
+import { TOWN_BGM_TRACKS } from '../utils/audioEngine';
 
 const HABIT_STORAGE_KEY = 'TTSB_DEWDROP_HABITS_V1';
 const GRATITUDE_STORAGE_KEY = 'TTSB_SUNSET_GRATITUDE_V1';
@@ -28,7 +29,11 @@ const COMPASS_CARDS = [
  * (4 cư dân Ngõ Gió Xoáy 17–20 đã chuyển sang Nhiệm Vụ Tương Tác Trực Tiếp Trên Bản Đồ)
  */
 export default function ExtendedSkillModals({
-  activePanel, // null | 'dewdrop' | 'breeze' | 'snowflake' | 'aurora' | 'saturn' | 'firefly' | 'sunset' | 'north_star'
+  activePanel, // null | 'spark' | 'dewdrop' | 'breeze' | 'snowflake' | 'aurora' | 'saturn' | 'firefly' | 'sunset' | 'north_star'
+  isMusicPlaying = false,
+  activeBgmTrackId = 'lofi_cafe',
+  onSelectBgmTrack,
+  onToggleMusic,
   activeAmbientSound,
   sleepTimerMinutes,
   onStartAmbient,
@@ -185,6 +190,73 @@ export default function ExtendedSkillModals({
         >
           ✕
         </button>
+
+        {/* 08. ANH TIA CHỚP — ĐÀI PHÁT THANH 5 KÊNH NHẠC NỀN CHILL */}
+        {activePanel === 'spark' && (
+          <div className="space-y-3 text-left">
+            <div className="flex items-center gap-3 pr-8">
+              <div className="w-12 h-12 rounded-2xl bg-[#F4FF9E] border-2 border-[#593A47] shadow-[0_3px_0_#593A47] flex items-center justify-center shrink-0">
+                <CharacterAvatar id="spark" className="w-10 h-10" />
+              </div>
+              <div className="min-w-0">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F4FF9E] border border-[#593A47] text-[10px] font-black text-[#593A47]">
+                  📻 Trạm Nhạc Số 08 • Anh Tia Chớp
+                </span>
+                <h3 className="text-base font-black text-[#593A47] leading-tight">
+                  Chọn Kênh Nhạc Nền Chill (5 Kênh)
+                </h3>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {TOWN_BGM_TRACKS.map((track) => {
+                const isSelected = activeBgmTrackId === track.id;
+                const isPlayingThis = isSelected && isMusicPlaying;
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => onSelectBgmTrack?.(track.id)}
+                    style={{ backgroundColor: isSelected ? track.accentBg : '#FFFFFF' }}
+                    className={`p-2.5 rounded-2xl border-[2.5px] text-left flex items-center gap-2.5 transition cursor-pointer active:translate-y-0.5 ${
+                      isSelected
+                        ? 'border-[#593A47] shadow-[0_3px_0_#593A47]'
+                        : 'border-[#E5D3DC] hover:border-[#593A47]'
+                    }`}
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-white/90 border-2 border-[#593A47] flex items-center justify-center text-lg shrink-0">
+                      {track.icon}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-black text-[#593A47] truncate flex items-center gap-1">
+                        <span>{track.name}</span>
+                        {isPlayingThis && <span className="text-[10px] animate-pulse">🎵</span>}
+                      </div>
+                      <div className="text-[10px] font-bold text-[#7D5867] truncate">{track.mood}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] font-bold text-[#7D5867]">
+                {isMusicPlaying ? '🎧 Đang phát nhạc khắp thị trấn' : '🔇 Đài nhạc đang tạm tắt'}
+              </span>
+              <button
+                type="button"
+                onClick={() => onToggleMusic?.()}
+                className={`kawaii-btn px-4 py-1.5 text-xs font-black cursor-pointer ${
+                  isMusicPlaying
+                    ? 'bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47]'
+                    : 'bg-[#A8F0CB] hover:bg-[#6EE7B7] text-[#593A47]'
+                }`}
+              >
+                {isMusicPlaying ? '🔇 Tắt Nhạc' : '▶️ Bật Nhạc Ngay'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* 09. BÉ SƯƠNG MAI — TƯỚI MẦM THÓI QUEN */}
         {activePanel === 'dewdrop' && (

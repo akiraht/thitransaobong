@@ -1,14 +1,143 @@
 /**
  * Audio Engine nhẹ & êm ái chạy 100% offline trên trình duyệt / PWA (iOS & Android):
- * 1. Lofi Ambient Music Box (Anh Tia Chớp): Hợp âm Rhodes/Pad ấm qua Lowpass Filter, không chói tai.
+ * 1. Đài Phát Thanh 5 Kênh Nhạc Chill (Anh Tia Chớp):
+ *    - Hỗ trợ 5 kênh nhạc nền thư giãn (Lofi Trà Chiều, Hộp Nhạc Sao Bông, Piano Sương Sớm, Lofi Đêm Đom Đóm, Gió Đồng Cỏ).
+ *    - Sẵn sàng phát file MP3 bản quyền sạch đặt tại `public/audio/town/bgm-*.mp3` (khi bật `hasMp3: true`)
+ *      và tự động chạy bộ Web Audio API 5 giai điệu riêng biệt, không gây lỗi 404.
  * 2. White Noise / Ambient Ru Ngủ (Bé Đom Đóm): Mưa rơi êm dịu, Đêm hè gió nhẹ, Lửa trại tí tách.
  */
+
+const TOWN_BGM_TRACK_STORAGE_KEY = 'TTSB_TOWN_BGM_TRACK_V1';
+
+export const TOWN_BGM_TRACKS = [
+  {
+    id: 'lofi_cafe',
+    icon: '☕',
+    name: 'Lofi Trà Chiều',
+    mood: 'Ấm áp • Rhodes chill nhẹ',
+    fileUrl: '/audio/town/bgm-lofi-cafe.mp3',
+    hasMp3: false,
+    accentBg: '#FFF3B0',
+    barMs: 3200,
+    filterHz: 900,
+    wave: 'triangle',
+    chords: [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [146.83, 174.61, 220.0, 261.63], // Dm7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+    ],
+    melody: [523.25, 440.0, 392.0, 329.63, 349.23, 392.0, 440.0, 523.25],
+  },
+  {
+    id: 'music_box',
+    icon: '🌸',
+    name: 'Hộp Nhạc Sao Bông',
+    mood: 'Trong trẻo • Đáng yêu',
+    fileUrl: '/audio/town/bgm-music-box.mp3',
+    hasMp3: false,
+    accentBg: '#FFE4EE',
+    barMs: 2200,
+    filterHz: 1900,
+    wave: 'sine',
+    chords: [
+      [261.63, 329.63, 392.0], // C
+      [220.0, 261.63, 329.63], // Am
+      [174.61, 220.0, 261.63], // F
+      [196.0, 246.94, 293.66], // G
+    ],
+    melody: [783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 880.0, 783.99],
+  },
+  {
+    id: 'cozy_piano',
+    icon: '🎹',
+    name: 'Piano Sương Sớm',
+    mood: 'Thư giãn • Chữa lành',
+    fileUrl: '/audio/town/bgm-cozy-piano.mp3',
+    hasMp3: false,
+    accentBg: '#E0F2FE',
+    barMs: 2800,
+    filterHz: 1250,
+    wave: 'sine',
+    chords: [
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [146.83, 185.0, 220.0, 261.63],  // D7
+    ],
+    melody: [587.33, 493.88, 392.0, 440.0, 493.88, 587.33, 659.25, 587.33],
+  },
+  {
+    id: 'night_rain_lofi',
+    icon: '🌙',
+    name: 'Lofi Đêm Đom Đóm',
+    mood: 'Êm dịu • Ru ngủ chậm',
+    fileUrl: '/audio/town/bgm-night-lofi.mp3',
+    hasMp3: false,
+    accentBg: '#EFE5FF',
+    barMs: 3800,
+    filterHz: 680,
+    wave: 'triangle',
+    chords: [
+      [130.81, 155.56, 196.0, 233.08], // Cm7
+      [116.54, 146.83, 174.61, 220.0], // Bbmaj7
+      [103.83, 130.81, 155.56, 196.0], // Abmaj7
+      [116.54, 146.83, 174.61, 196.0], // Bb6
+    ],
+    melody: [392.0, 349.23, 311.13, 293.66, 311.13, 349.23, 392.0, 466.16],
+  },
+  {
+    id: 'meadow_breeze',
+    icon: '🍃',
+    name: 'Gió Đồng Cỏ Pastel',
+    mood: 'Tươi mát • Nhẹ nhõm',
+    fileUrl: '/audio/town/bgm-meadow.mp3',
+    hasMp3: false,
+    accentBg: '#DFF8EB',
+    barMs: 2500,
+    filterHz: 1450,
+    wave: 'triangle',
+    chords: [
+      [146.83, 185.0, 220.0, 277.18], // Dmaj7
+      [123.47, 146.83, 185.0, 220.0], // Bm7
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [110.0, 138.59, 164.81, 220.0], // A
+    ],
+    melody: [587.33, 659.25, 739.99, 659.25, 587.33, 493.88, 587.33, 440.0],
+  },
+];
+
+export function getTownBgmTrackById(trackId) {
+  return TOWN_BGM_TRACKS.find((t) => t.id === trackId) || TOWN_BGM_TRACKS[0];
+}
+
+export function getSavedTownBgmTrackId() {
+  if (typeof window === 'undefined') return TOWN_BGM_TRACKS[0].id;
+  try {
+    const saved = localStorage.getItem(TOWN_BGM_TRACK_STORAGE_KEY);
+    if (saved && TOWN_BGM_TRACKS.some((t) => t.id === saved)) return saved;
+  } catch {
+    // ignore
+  }
+  return TOWN_BGM_TRACKS[0].id;
+}
+
+export function saveTownBgmTrackId(trackId) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(TOWN_BGM_TRACK_STORAGE_KEY, trackId);
+  } catch {
+    // ignore
+  }
+}
 
 class TownAudioEngine {
   constructor() {
     this.ctx = null;
     this.lofiTimer = null;
+    this.lofiAudioEl = null;
     this.isLofiPlaying = false;
+    this.currentTrackId = getSavedTownBgmTrackId();
 
     this.ambientNodes = null;
     this.activeAmbientType = null; // null | 'rain' | 'night_breeze' | 'fireplace'
@@ -28,71 +157,115 @@ class TownAudioEngine {
     return this.ctx;
   }
 
-  // ==================== 1. LOFI AMBIENT CHORDS (ANH TIA CHỚP) ====================
-  startLofi() {
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-    if (this.isLofiPlaying) return true;
+  getCurrentTrack() {
+    return getTownBgmTrackById(this.currentTrackId);
+  }
 
-    // Vòng hợp âm Lofi êm dịu: Fmaj7 -> Em7 -> Dm7 -> Cmaj7
-    const chords = [
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [164.81, 196.0, 246.94, 293.66], // Em7
-      [146.83, 174.61, 220.0, 261.63], // Dm7
-      [130.81, 164.81, 196.0, 246.94], // Cmaj7
-    ];
-    const melodyNotes = [523.25, 440.0, 392.0, 329.63, 349.23, 392.0, 440.0, 523.25];
+  // ==================== 1. ĐÀI PHÁT THANH 5 KÊNH NHẠC CHILL (ANH TIA CHỚP) ====================
+  startLofi(trackId = this.currentTrackId) {
+    const track = getTownBgmTrackById(trackId);
+    this.currentTrackId = track.id;
+    saveTownBgmTrackId(track.id);
+
+    // Nếu đang phát kênh khác thì dừng sạch trước khi chuyển
+    this.stopLofi();
+    this.isLofiPlaying = true;
+
+    // Ưu tiên phát MP3 nếu đã bổ sung file thật vào public/audio/town/
+    if (track.hasMp3 && track.fileUrl && typeof Audio !== 'undefined') {
+      const el = new Audio(track.fileUrl);
+      el.loop = true;
+      el.volume = 0.34;
+      this.lofiAudioEl = el;
+      el.addEventListener(
+        'error',
+        () => {
+          if (this.lofiAudioEl === el) {
+            this.lofiAudioEl = null;
+            if (this.isLofiPlaying) this._startSynthTrack(track);
+          }
+        },
+        { once: true }
+      );
+      el.play().catch(() => {
+        if (this.lofiAudioEl === el) {
+          this.lofiAudioEl = null;
+          if (this.isLofiPlaying) this._startSynthTrack(track);
+        }
+      });
+      return true;
+    }
+
+    return this._startSynthTrack(track);
+  }
+
+  _startSynthTrack(track) {
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      this.isLofiPlaying = false;
+      return false;
+    }
 
     let step = 0;
+    const barSec = (track.barMs || 3200) / 1000;
 
     const playBar = () => {
       if (!this.ctx || !this.isLofiPlaying) return;
       const now = this.ctx.currentTime;
-      const chord = chords[step % chords.length];
+      const chord = track.chords[step % track.chords.length];
 
-      // Master warm lowpass filter cho chất âm Lofi mềm mại
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(920, now);
+      filter.frequency.setValueAtTime(track.filterHz || 920, now);
       filter.Q.setValueAtTime(0.7, now);
       filter.connect(this.ctx.destination);
 
+      // Rải hợp âm mềm mại (arpeggio nhẹ cho piano/music_box, chord ấm cho lofi)
+      const spread = track.id === 'music_box' || track.id === 'cozy_piano' ? 0.14 : 0.06;
       chord.forEach((freq, idx) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+        osc.type = track.wave || 'triangle';
+        const t0 = now + idx * spread;
+        osc.frequency.setValueAtTime(freq, t0);
 
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.06);
-        gain.gain.linearRampToValueAtTime(0.022, now + idx * 0.06 + 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.1);
+        const peak = track.id === 'music_box' ? 0.02 : 0.022;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(peak, t0 + (track.id === 'music_box' ? 0.05 : 0.3));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(1.2, barSec - 0.15));
 
         osc.connect(gain);
         gain.connect(filter);
-        osc.start(now + idx * 0.06);
-        osc.stop(now + 3.2);
+        osc.start(t0);
+        osc.stop(t0 + barSec);
       });
 
-      // Điểm xuyết 1-2 nốt chuông hộp nhạc nhẹ
-      const melFreq = melodyNotes[step % melodyNotes.length];
-      const melOsc = this.ctx.createOscillator();
-      const melGain = this.ctx.createGain();
-      melOsc.type = 'sine';
-      melOsc.frequency.setValueAtTime(melFreq, now + 0.9);
-      melGain.gain.setValueAtTime(0.0001, now + 0.9);
-      melGain.gain.linearRampToValueAtTime(0.018, now + 1.0);
-      melGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
-      melOsc.connect(melGain);
-      melGain.connect(filter);
-      melOsc.start(now + 0.9);
-      melOsc.stop(now + 2.7);
+      // Điểm xuyết 2 nốt giai điệu đặc trưng của kênh
+      const melFreq1 = track.melody[(step * 2) % track.melody.length];
+      const melFreq2 = track.melody[(step * 2 + 1) % track.melody.length];
+      [
+        { freq: melFreq1, offset: barSec * 0.28 },
+        { freq: melFreq2, offset: barSec * 0.62 },
+      ].forEach(({ freq, offset }) => {
+        const melOsc = this.ctx.createOscillator();
+        const melGain = this.ctx.createGain();
+        melOsc.type = 'sine';
+        const tStart = now + offset;
+        melOsc.frequency.setValueAtTime(freq, tStart);
+        melGain.gain.setValueAtTime(0.0001, tStart);
+        melGain.gain.linearRampToValueAtTime(0.017, tStart + 0.06);
+        melGain.gain.exponentialRampToValueAtTime(0.0001, tStart + Math.min(1.6, barSec * 0.52));
+        melOsc.connect(melGain);
+        melGain.connect(filter);
+        melOsc.start(tStart);
+        melOsc.stop(tStart + Math.min(1.7, barSec * 0.55));
+      });
 
       step += 1;
     };
 
-    this.isLofiPlaying = true;
     playBar();
-    this.lofiTimer = setInterval(playBar, 3200);
+    this.lofiTimer = setInterval(playBar, track.barMs || 3200);
     return true;
   }
 
@@ -101,6 +274,15 @@ class TownAudioEngine {
     if (this.lofiTimer) {
       clearInterval(this.lofiTimer);
       this.lofiTimer = null;
+    }
+    if (this.lofiAudioEl) {
+      try {
+        this.lofiAudioEl.pause();
+        this.lofiAudioEl.src = '';
+      } catch {
+        // ignore
+      }
+      this.lofiAudioEl = null;
     }
   }
 
@@ -215,7 +397,9 @@ class TownAudioEngine {
         if (this.ambientNodes.crackleTimer) clearInterval(this.ambientNodes.crackleTimer);
         this.ambientNodes.source?.disconnect();
         this.ambientNodes.gain?.disconnect();
-      } catch {}
+      } catch {
+        // ignore
+      }
       this.ambientNodes = null;
     }
     this.activeAmbientType = null;

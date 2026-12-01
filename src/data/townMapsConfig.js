@@ -5,6 +5,7 @@
 
 import {
   TOWN_MAPS_CONFIG,
+  resolvePlotForViewport,
   getMapObstaclesFromConfig,
   getMapLandmarksFromConfig,
   getMapSkyHorizon,
@@ -12,7 +13,7 @@ import {
 } from '../config/maps_plots_config';
 import { TOWN_HOUSES_DATA } from './townHousesConfig';
 
-export { TOWN_MAPS_CONFIG };
+export { TOWN_MAPS_CONFIG, resolvePlotForViewport };
 
 export const TOWN_MAPS = Object.values(TOWN_MAPS_CONFIG).map((m) => ({
   id: m.mapId,
@@ -38,7 +39,8 @@ export const TOWN_MAPS = Object.values(TOWN_MAPS_CONFIG).map((m) => ({
       x: p.xPct,
       y: p.yPct,
       scale: p.scale,
-      signSide: p.xPct > 50 ? 'right' : 'left',
+      sp: p.sp || null,
+      signSide: p.signSide || (p.xPct > 50 ? 'right' : 'left'),
       collisionW: (p.collisionW || 8.5) * p.scale,
       collisionH: (p.collisionH || 9.5) * p.scale,
       triggerRadius: (p.doorTriggerRadiusPx / 1920) * 100 * 1.05,
@@ -59,6 +61,7 @@ export const TOWN_MAPS = Object.values(TOWN_MAPS_CONFIG).map((m) => ({
     targetPos: { x: pr.targetSpawnXPct, y: pr.targetSpawnYPct },
     x: pr.xPct,
     y: pr.yPct,
+    sp: pr.sp || null,
     radius: (pr.triggerRadiusPx / 1920) * 100 * 1.05,
     label: pr.label,
     icon: pr.icon || '🌀',
@@ -81,17 +84,17 @@ MAP_DICT['mischief_alley'] = MAP_DICT['map_mischief_alley'];
 /**
  * Lấy danh sách hộp va chạm vật lý cho từng map cụ thể
  */
-export function getMapObstacles(mapId = 'map_hope_hill') {
+export function getMapObstacles(mapId = 'map_hope_hill', isMobileSp = false) {
   const normalizedId = MAP_DICT[mapId]?.id || 'map_hope_hill';
-  return getMapObstaclesFromConfig(normalizedId);
+  return getMapObstaclesFromConfig(normalizedId, isMobileSp);
 }
 
 /**
  * Lấy danh sách vùng kích hoạt tương tác cho từng map cụ thể
  */
-export function getMapLandmarks(mapId = 'map_hope_hill') {
+export function getMapLandmarks(mapId = 'map_hope_hill', isMobileSp = false) {
   const normalizedId = MAP_DICT[mapId]?.id || 'map_hope_hill';
-  return getMapLandmarksFromConfig(normalizedId);
+  return getMapLandmarksFromConfig(normalizedId, isMobileSp);
 }
 
 /**

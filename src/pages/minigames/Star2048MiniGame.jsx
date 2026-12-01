@@ -184,32 +184,43 @@ export default function Star2048MiniGame() {
       game={game}
       result={result}
       onRestart={handleRestart}
-      maxWidthClass="max-w-md"
-      statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#FEF3C7] border-2 border-[#593A47] text-[11px] font-black">
-          🪐 {score} điểm • Mục tiêu {GOAL_TILE}
-        </span>
-      }
+      themeBg="bg-gradient-to-br from-[#FEF3C7] via-[#FFE4EE] to-[#DDD6FE]"
     >
-      <div className="w-full space-y-3.5">
+      <div className="w-full h-full pt-12 sm:pt-16 pb-3 px-3 sm:px-6 flex items-center justify-center gap-4 sm:gap-8">
+        {/* LEFT KAWAII HUD DOCK */}
+        <aside className="w-[155px] sm:w-[200px] shrink-0 p-3 sm:p-4 rounded-3xl bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col gap-2.5 text-center">
+          <div className="px-2.5 py-1.5 rounded-2xl bg-[#FEF3C7] border-2 border-[#593A47]">
+            <div className="text-[10px] font-black text-[#D97706] uppercase">Điểm số</div>
+            <div className="text-lg sm:text-2xl font-black text-[#593A47]">{score}</div>
+          </div>
+          <div className="px-2.5 py-1.5 rounded-2xl bg-[#FFF6FA] border-2 border-[#E5D3DC]">
+            <div className="text-[10px] font-black text-[#8C6575] uppercase">Mục tiêu</div>
+            <div className="text-base sm:text-lg font-black text-[#593A47]">{GOAL_TILE} 💎</div>
+          </div>
+          <p className="hidden sm:block text-[11px] font-bold text-[#7D5867] leading-snug">
+            Vuốt bảng, bấm D-Pad hoặc phím mũi tên!
+          </p>
+        </aside>
+
+        {/* GIANT 4x4 BOARD (~82dvh) */}
         <div
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
-          className="p-3 rounded-3xl bg-[#FFFDF9] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] touch-none"
+          className="p-2.5 sm:p-3.5 rounded-[1.75rem] bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_8px_0_#593A47] touch-none aspect-square h-[min(82dvh,520px)] max-w-full"
         >
-          <div className="grid grid-cols-4 gap-2 aspect-square">
+          <div className="grid grid-cols-4 grid-rows-4 gap-2 w-full h-full">
             {grid.flat().map((val, idx) => {
               const st = TILE_STYLES[val] || TILE_STYLES[512];
               return (
                 <div
                   key={idx}
                   style={{ backgroundColor: st.bg, color: st.text }}
-                  className="rounded-2xl border-2 border-[#593A47]/25 flex flex-col items-center justify-center font-black transition-all"
+                  className="rounded-xl sm:rounded-2xl border-2 border-[#593A47]/25 flex flex-col items-center justify-center font-black transition-all"
                 >
                   {val > 0 && (
                     <>
-                      <span className="text-lg sm:text-xl leading-none">{st.icon}</span>
-                      <span className="text-base sm:text-lg leading-tight">{val}</span>
+                      <span className="text-base sm:text-2xl leading-none">{st.icon}</span>
+                      <span className="text-sm sm:text-xl leading-tight">{val}</span>
                     </>
                   )}
                 </div>
@@ -218,13 +229,13 @@ export default function Star2048MiniGame() {
           </div>
         </div>
 
-        {/* Nút bấm 4 hướng tiện lợi cho cả mobile & PC */}
-        <div className="grid grid-cols-3 gap-2 max-w-[230px] mx-auto">
+        {/* RIGHT D-PAD CẢM ỨNG */}
+        <div className="w-[140px] sm:w-[175px] shrink-0 grid grid-cols-3 gap-1.5 sm:gap-2">
           <div />
           <button
             type="button"
             onClick={() => handleMove('up')}
-            className="kawaii-btn py-2 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base cursor-pointer"
+            className="kawaii-btn py-2.5 sm:py-3 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base sm:text-xl cursor-pointer"
           >
             ⬆️
           </button>
@@ -232,29 +243,25 @@ export default function Star2048MiniGame() {
           <button
             type="button"
             onClick={() => handleMove('left')}
-            className="kawaii-btn py-2 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base cursor-pointer"
+            className="kawaii-btn py-2.5 sm:py-3 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base sm:text-xl cursor-pointer"
           >
             ⬅️
           </button>
           <button
             type="button"
             onClick={() => handleMove('down')}
-            className="kawaii-btn py-2 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base cursor-pointer"
+            className="kawaii-btn py-2.5 sm:py-3 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base sm:text-xl cursor-pointer"
           >
             ⬇️
           </button>
           <button
             type="button"
             onClick={() => handleMove('right')}
-            className="kawaii-btn py-2 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base cursor-pointer"
+            className="kawaii-btn py-2.5 sm:py-3 bg-[#FFF3B0] hover:bg-[#FFE066] font-black text-base sm:text-xl cursor-pointer"
           >
             ➡️
           </button>
         </div>
-
-        <p className="text-center text-xs font-bold text-[#7D5867]">
-          Vuốt trực tiếp trên bảng, bấm nút hoặc dùng phím mũi tên / W-A-S-D để ghép tới <strong>{GOAL_TILE} 💎</strong>!
-        </p>
       </div>
     </MiniGameShell>
   );

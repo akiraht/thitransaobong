@@ -87,21 +87,21 @@ export default function OnboardingModals({
               ? `radial-gradient(circle at 50% 0%, ${activeMoodCfg.cardBg} 0%, #FFFDF9 65%, #FFF0F6 100%)`
               : 'linear-gradient(to bottom, #FFFDF9, #FFF0F6)'
           }}
-          className="kawaii-card w-full max-w-3xl p-6 sm:p-8 text-center relative modal-spring-enter my-auto overflow-hidden transition-colors duration-500"
+          className="onboard-mood-card kawaii-card w-full max-w-3xl p-6 sm:p-8 text-center relative modal-spring-enter my-auto overflow-hidden transition-colors duration-500"
         >
 
 
-          <div className="flex justify-center mb-1 relative">
+          <div className="onboard-mood-mascot flex justify-center mb-1 relative">
             <div className="absolute w-28 h-28 rounded-full bg-yellow-200/50 blur-xl animate-pulse" />
             <CharacterAvatar id="star" className="w-24 h-24 sm:w-28 sm:h-28 relative z-10" />
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#593A47] mb-5">
+          <h2 className="onboard-mood-title text-2xl sm:text-3xl font-extrabold text-[#593A47] mb-5">
             Ngày hôm nay của bạn thế nào?
           </h2>
 
           {/* 5 Icon Cảm Xúc có hiệu ứng nảy 3D & Hào quang */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 w-full mb-6">
+          <div className="onboard-mood-grid grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 w-full mb-6">
             {Object.values(MOOD_CONFIG).map((m, idx) => {
               const isSelected = selectedMood === m.id;
               const extraSpan = idx === 4 ? 'col-span-2 sm:col-span-1' : '';
@@ -176,7 +176,7 @@ export default function OnboardingModals({
       <div className="fixed inset-0 z-[999] bg-[#593A47]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden">
         <MagicalCelebrationParticles key={'jar-particles'} count={20} />
 
-        <div className="kawaii-card w-full max-w-lg p-6 sm:p-8 bg-gradient-to-b from-[#FFFDF7] via-[#FFF5FA] to-[#E8F8FF] text-center relative modal-spring-enter flex flex-col items-center overflow-hidden">
+        <div className="onboard-jar-card kawaii-card w-full max-w-lg p-6 sm:p-8 bg-gradient-to-b from-[#FFFDF7] via-[#FFF5FA] to-[#E8F8FF] text-center relative modal-spring-enter flex flex-col items-center overflow-hidden">
 
 
           <div className="inline-flex items-center gap-2 bg-[#FFF3B0] border-[3px] border-[#593A47] rounded-full px-4 py-1.5 shadow-[0_4px_0_#593A47] mb-2 relative z-10">
@@ -314,9 +314,9 @@ export default function OnboardingModals({
       >
         <MagicalCelebrationParticles key={'letter-particles'} count={26} />
 
-        <div className="letter-paper w-full max-w-2xl p-6 sm:p-8 relative letter-unfold-enter my-auto">
+        <div className="onboard-letter-card letter-paper w-full max-w-2xl p-6 sm:p-8 relative letter-unfold-enter my-auto">
           {/* Tem Sáp Ngôi Sao Phát Sáng Trên Đỉnh Bức Thư */}
-          <div className="absolute -top-6 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#FFE066] border-[3px] border-[#593A47] shadow-[0_4px_0_#593A47] font-extrabold text-xs sm:text-sm text-[#593A47] flex items-center gap-1.5 whitespace-nowrap">
+          <div className="onboard-letter-seal absolute -top-6 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#FFE066] border-[3px] border-[#593A47] shadow-[0_4px_0_#593A47] font-extrabold text-xs sm:text-sm text-[#593A47] flex items-center gap-1.5 whitespace-nowrap">
             <span>🌟</span>
             <span>Ngôi Sao May Mắn Đã Mở!</span>
           </div>
@@ -325,7 +325,7 @@ export default function OnboardingModals({
             type="button"
             onClick={onCloseFlowAndUnlockTown}
             aria-label="Đóng bức thư"
-            className="kawaii-btn w-10 h-10 bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47] font-extrabold text-lg flex items-center justify-center absolute -top-4 -right-3"
+            className="onboard-letter-close kawaii-btn w-10 h-10 bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47] font-extrabold text-lg flex items-center justify-center absolute -top-4 -right-3"
           >
             ✕
           </button>
@@ -426,12 +426,12 @@ export default function OnboardingModals({
             }}
             className="fixed inset-0 z-[1050] bg-[#593A47]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           >
-            <div className="kawaii-card w-full max-w-lg p-5 sm:p-6 bg-[#FFFDF9] relative pop-in my-auto space-y-3">
+            <div className="onboard-auth-card kawaii-card w-full max-w-lg p-5 sm:p-6 bg-[#FFFDF9] relative pop-in my-auto space-y-3">
               <button
                 type="button"
                 onClick={() => setShowAuthPrompt(false)}
                 aria-label="Đóng đăng nhập"
-                className="kawaii-btn w-9 h-9 bg-[#FFE4EE] text-[#593A47] font-black text-sm flex items-center justify-center absolute -top-3.5 -right-3"
+                className="kawaii-btn w-8 h-8 sm:w-9 sm:h-9 bg-[#FFE4EE] text-[#593A47] font-black text-sm flex items-center justify-center absolute top-2.5 right-2.5"
               >
                 ✕
               </button>

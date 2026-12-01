@@ -298,96 +298,101 @@ export default function CaroMiniGame() {
       game={game}
       result={result}
       onRestart={() => handleRestart(modeId)}
-      maxWidthClass="max-w-4xl"
+      themeBg="bg-gradient-to-br from-[#BAE6FD] via-[#E8F8FF] to-[#FFF0F6]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#FFF3B0] border-2 border-[#593A47] text-[11px] font-black">
+        <span className="px-2.5 py-1 rounded-full bg-[#FFF3B0]/95 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
           {isAiThinking ? '☁️ Bác Mây đang nghĩ...' : '⭐ Lượt của bạn'}
         </span>
       }
     >
-      <div className={`w-full space-y-3.5 ${is3x3 ? 'max-w-md' : 'max-w-2xl'}`}>
-        {/* Thanh chuyển chế độ 3x3 / 16x16 và chọn độ khó */}
-        <div className="p-3 rounded-2xl bg-white border-[2.5px] border-[#593A47] shadow-[0_4px_0_#593A47] flex flex-wrap items-center justify-between gap-2.5">
-          {/* Chế độ bàn cờ */}
-          <div className="flex flex-wrap gap-1.5">
-            {Object.values(MODES).map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => handleRestart(m.id)}
-                className={`px-3 py-1.5 rounded-xl border-2 text-xs font-black cursor-pointer transition flex items-center gap-1.5 ${
-                  modeId === m.id
-                    ? 'bg-[#E8F6FF] border-[#593A47] text-[#593A47] shadow-[0_2px_0_#593A47]'
-                    : 'bg-[#FFFDF9] border-[#D8C7B5] text-[#7D5867] hover:border-[#593A47]'
-                }`}
-              >
-                <span>{m.label}</span>
-                <span className="text-[10px] text-[#16805D]">
-                  💖{m.rewardHearts} ⭐{m.rewardStars}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Độ khó AI */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-extrabold text-[#7D5867] hidden sm:inline">AI:</span>
-            {[
-              { id: 'easy', label: 'Dễ' },
-              { id: 'medium', label: 'Vừa' },
-              { id: 'hard', label: 'Khó' },
-            ].map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => {
-                  setDifficulty(d.id);
-                  handleRestart(modeId);
-                }}
-                className={`px-2.5 py-1 rounded-full border-2 text-[11px] font-black cursor-pointer ${
-                  difficulty === d.id
-                    ? 'bg-[#FFE066] border-[#593A47] text-[#593A47]'
-                    : 'bg-[#FFFDF9] border-[#D8C7B5] text-[#7D5867]'
-                }`}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Bàn cờ */}
-        <div className="p-2.5 sm:p-3.5 rounded-3xl bg-[#FFFDF9] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47]">
-          {is3x3 ? (
-            <div className="grid grid-cols-3 gap-2.5 max-w-[320px] mx-auto">
-              {board.map((row, r) =>
-                row.map((cell, c) => {
-                  const isLast = lastMove && lastMove[0] === r && lastMove[1] === c;
-                  const isWin = winKeySet.has(`${r}-${c}`);
-                  return (
-                    <button
-                      key={`${r}-${c}`}
-                      type="button"
-                      onClick={() => handleCellClick(r, c)}
-                      className={`aspect-square rounded-2xl border-[2.5px] flex items-center justify-center text-4xl sm:text-5xl transition-all cursor-pointer ${
-                        isWin
-                          ? 'bg-[#FFE066] border-[#593A47] scale-105 shadow-[0_4px_0_#593A47]'
-                          : isLast
-                            ? 'bg-[#FFE4EE] border-[#D9386A]'
-                            : 'bg-[#FFF9F2] border-[#E5D3DC] hover:bg-[#FFF3B0]/60'
-                      }`}
-                    >
-                      {cell === 'X' ? '⭐' : cell === 'O' ? '☁️' : ''}
-                    </button>
-                  );
-                })
-              )}
+      <div className="w-full h-full pt-12 sm:pt-16 pb-3 px-3 sm:px-6 flex items-center justify-center gap-3 sm:gap-6">
+        {/* LEFT KAWAII HUD DOCK (kiểu Candy Crush Landscape) */}
+        <aside className="w-[185px] sm:w-[235px] shrink-0 p-2.5 sm:p-4 rounded-3xl bg-white/85 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col gap-2 sm:gap-3">
+          <div className="space-y-1">
+            <div className="text-[10px] sm:text-xs font-black text-[#8C6575] uppercase tracking-wider">Chế độ bàn cờ</div>
+            <div className="flex flex-col gap-1.5">
+              {Object.values(MODES).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleRestart(m.id)}
+                  className={`px-2.5 py-1.5 rounded-xl border-2 text-[11px] sm:text-xs font-black cursor-pointer transition flex items-center justify-between gap-1 ${
+                    modeId === m.id
+                      ? 'bg-[#FFE066] border-[#593A47] text-[#593A47] shadow-[0_2px_0_#593A47]'
+                      : 'bg-[#FFFDF9] border-[#D8C7B5] text-[#7D5867] hover:border-[#593A47]'
+                  }`}
+                >
+                  <span>{m.label}</span>
+                  <span className="text-[9.5px] text-[#16805D]">⭐{m.rewardStars}</span>
+                </button>
+              ))}
             </div>
-          ) : (
-            <div className="overflow-x-auto pb-1">
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-[10px] sm:text-xs font-black text-[#8C6575] uppercase tracking-wider">Độ khó AI</div>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { id: 'easy', label: 'Dễ' },
+                { id: 'medium', label: 'Vừa' },
+                { id: 'hard', label: 'Khó' },
+              ].map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => {
+                    setDifficulty(d.id);
+                    handleRestart(modeId);
+                  }}
+                  className={`py-1 rounded-xl border-2 text-[10px] sm:text-[11px] font-black cursor-pointer ${
+                    difficulty === d.id
+                      ? 'bg-[#FF85A9] border-[#593A47] text-[#593A47]'
+                      : 'bg-[#FFFDF9] border-[#D8C7B5] text-[#7D5867]'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="px-2.5 py-1.5 rounded-2xl bg-[#FFF6FA] border-2 border-[#E5D3DC] text-[10px] sm:text-xs font-extrabold text-[#593A47] text-center">
+            Bạn <strong>⭐</strong> vs Bác Mây <strong>☁️</strong>
+          </div>
+        </aside>
+
+        {/* MAIN BOARD CỠ LỚN (chiếm trọn ~82dvh chiều cao) */}
+        <div className="flex-1 h-full flex items-center justify-center min-w-0">
+          <div className="p-2.5 sm:p-4 rounded-[1.75rem] bg-white/85 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_8px_0_#593A47] aspect-square h-[min(80dvh,560px)] max-w-full flex items-center justify-center">
+            {is3x3 ? (
+              <div className="grid grid-cols-3 grid-rows-3 gap-2 sm:gap-3 w-full h-full">
+                {board.map((row, r) =>
+                  row.map((cell, c) => {
+                    const isLast = lastMove && lastMove[0] === r && lastMove[1] === c;
+                    const isWin = winKeySet.has(`${r}-${c}`);
+                    return (
+                      <button
+                        key={`${r}-${c}`}
+                        type="button"
+                        onClick={() => handleCellClick(r, c)}
+                        className={`aspect-square rounded-2xl border-[2.5px] flex items-center justify-center text-3xl sm:text-5xl transition-all cursor-pointer ${
+                          isWin
+                            ? 'bg-[#FFE066] border-[#593A47] scale-105 shadow-[0_4px_0_#593A47]'
+                            : isLast
+                              ? 'bg-[#FFE4EE] border-[#D9386A]'
+                              : 'bg-[#FFF9F2] border-[#E5D3DC] hover:bg-[#FFF3B0]/60'
+                        }`}
+                      >
+                        {cell === 'X' ? '⭐' : cell === 'O' ? '☁️' : ''}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
               <div
-                style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}
-                className="grid gap-[2px] min-w-[448px] sm:min-w-0 w-full max-w-[590px] mx-auto bg-[#E5D3DC] p-[2px] rounded-xl border-2 border-[#593A47]"
+                style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))', gridTemplateRows: 'repeat(16, minmax(0, 1fr))' }}
+                className="grid gap-[1.5px] w-full h-full bg-[#E5D3DC] p-[2px] rounded-xl border-2 border-[#593A47]"
               >
                 {board.map((row, r) =>
                   row.map((cell, c) => {
@@ -398,7 +403,7 @@ export default function CaroMiniGame() {
                         key={`${r}-${c}`}
                         type="button"
                         onClick={() => handleCellClick(r, c)}
-                        className={`aspect-square rounded-[4px] flex items-center justify-center text-xs sm:text-sm leading-none transition-colors cursor-pointer ${
+                        className={`aspect-square rounded-[3px] flex items-center justify-center text-[9px] sm:text-xs leading-none transition-colors cursor-pointer ${
                           isWin
                             ? 'bg-[#FFE066] ring-2 ring-[#593A47] z-10'
                             : isLast
@@ -412,13 +417,9 @@ export default function CaroMiniGame() {
                   })
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-
-        <p className="text-center text-xs font-bold text-[#7D5867]">
-          Bạn: <strong>⭐</strong> vs Bác Mây: <strong>☁️</strong> — {mode.tip}
-        </p>
       </div>
     </MiniGameShell>
   );

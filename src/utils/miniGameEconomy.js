@@ -14,6 +14,14 @@ const BADGE_COUNT_KEY = 'TTSB_BADGE_COUNT_V1';
 const DAILY_PLAYS_KEY = 'TTSB_MINIGAME_PLAYS_V1';
 const UNLOCKED_GAMES_KEY = 'TTSB_UNLOCKED_MINIGAMES_V1';
 
+export const STAR_WALLET_UPDATED_EVENT = 'ttsb:stars-updated';
+
+function emitStarWalletUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(STAR_WALLET_UPDATED_EVENT));
+  }
+}
+
 export const FREE_DAILY_PLAYS = 1;
 export const EXTRA_PLAY_COSTS = [30, 50, 70]; // Tối đa 3 lần đổi/ngày/game
 
@@ -41,6 +49,7 @@ export function addStars(amount) {
   } catch {
     // ignore
   }
+  emitStarWalletUpdated();
   return next;
 }
 
@@ -54,6 +63,7 @@ export function spendStars(amount) {
   } catch {
     // ignore
   }
+  emitStarWalletUpdated();
   return { ok: true, balance: next };
 }
 
@@ -131,9 +141,13 @@ export function consumeMiniGamePlay(gameId) {
   if (!gameId) return getDailyPlayInfo(gameId);
   const store = loadTodayPlayStore();
   const entry = store.games[gameId] || { used: 0, purchased: 0 };
-  entry.used += 1;
-  store.games[gameId] = entry;
-  saveTodayPlayStore(store);
+  const totalGranted = FREE_DAILY_PLAYS + entry.purchased;
+  // Không bao giờ trừ âm/vượt quá tổng số lượt đã cấp (tránh lỗi "nợ lượt" khi timer chạy ngầm sau màn hình khóa/hết lượt)
+  if (entry.used < totalGranted) {
+    entry.used += 1;
+    store.games[gameId] = entry;
+    saveTodayPlayStore(store);
+  }
   return getDailyPlayInfo(gameId);
 }
 
@@ -165,6 +179,11 @@ export function purchaseExtraMiniGamePlay(gameId) {
 
   const store = loadTodayPlayStore();
   const entry = store.games[gameId] || { used: 0, purchased: 0 };
+  // Chuẩn hóa nếu trước đó bị "nợ lượt" do bug cũ, đảm bảo mua 1 lượt luôn có ít nhất 1 lượt chơi ngay
+  const prevGranted = FREE_DAILY_PLAYS + entry.purchased;
+  if (entry.used > prevGranted) {
+    entry.used = prevGranted;
+  }
   entry.purchased += 1;
   store.games[gameId] = entry;
   saveTodayPlayStore(store);

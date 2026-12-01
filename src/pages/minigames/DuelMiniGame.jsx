@@ -593,23 +593,22 @@ export default function DuelMiniGame() {
       game={game}
       result={result}
       onRestart={handleRestart}
-      fullViewport
-      maxWidthClass="max-w-full"
+      themeBg="bg-gradient-to-b from-[#7DD3FC] via-[#E0F2FE] to-[#FFFDF9]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#E0F2FE] border-2 border-[#593A47] text-[11px] font-black">
+        <span className="px-2.5 py-1 rounded-full bg-white/90 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
           {getWindLabel(wind)} • {obstacle.name}
         </span>
       }
     >
-      <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
-        {/* Thanh máu 2 bên */}
-        <div className="shrink-0 px-3 py-2 rounded-2xl bg-white border-[2.5px] border-[#593A47] shadow-[0_4px_0_#593A47] grid grid-cols-2 gap-4 items-center">
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-black">
+      <div className="relative w-full h-full overflow-hidden">
+        {/* Thanh máu 2 bên nổi trực tiếp trên bầu trời đấu trường */}
+        <div className="absolute top-12 sm:top-16 inset-x-3 sm:inset-x-6 max-w-2xl mx-auto z-20 pointer-events-none grid grid-cols-2 gap-4 sm:gap-8 items-center">
+          <div className="space-y-0.5 bg-white/80 backdrop-blur-xs px-2.5 py-1 rounded-2xl border-2 border-[#593A47] shadow-[0_3px_0_#593A47]">
+            <div className="flex justify-between text-[10px] sm:text-xs font-black">
               <span>⭐ Bé Sao Bông</span>
-              <span className="text-[#16805D]">{playerHp}/{MAX_HP} HP</span>
+              <span className="text-[#16805D]">{playerHp}/{MAX_HP}</span>
             </div>
-            <div className="h-3.5 rounded-full bg-[#F1F5F9] border-2 border-[#593A47] overflow-hidden">
+            <div className="h-2.5 sm:h-3 rounded-full bg-[#F1F5F9] border-2 border-[#593A47] overflow-hidden">
               <div
                 style={{ width: `${playerHp}%` }}
                 className="h-full bg-gradient-to-r from-[#34D399] to-[#10B981] transition-all duration-300"
@@ -617,12 +616,12 @@ export default function DuelMiniGame() {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-black">
+          <div className="space-y-0.5 bg-white/80 backdrop-blur-xs px-2.5 py-1 rounded-2xl border-2 border-[#593A47] shadow-[0_3px_0_#593A47]">
+            <div className="flex justify-between text-[10px] sm:text-xs font-black">
               <span>☁️ Nhóc Mây Giông</span>
-              <span className="text-[#E11D48]">{enemyHp}/{MAX_HP} HP</span>
+              <span className="text-[#E11D48]">{enemyHp}/{MAX_HP}</span>
             </div>
-            <div className="h-3.5 rounded-full bg-[#F1F5F9] border-2 border-[#593A47] overflow-hidden">
+            <div className="h-2.5 sm:h-3 rounded-full bg-[#F1F5F9] border-2 border-[#593A47] overflow-hidden">
               <div
                 style={{ width: `${enemyHp}%` }}
                 className="h-full bg-gradient-to-r from-[#FB7185] to-[#E11D48] transition-all duration-300"
@@ -631,12 +630,12 @@ export default function DuelMiniGame() {
           </div>
         </div>
 
-        {/* Sân đấu 2 Lâu Đài Tuyết full <main> */}
-        <div className="flex-1 min-h-0 w-full rounded-3xl overflow-hidden border-[3px] border-[#593A47] shadow-[0_7px_0_#593A47] bg-[#E0F2FE] flex items-center justify-center">
+        {/* Sân đấu 2 Lâu Đài Tuyết phủ kín 100vw × 100dvh */}
+        <div className="w-full h-full flex items-center justify-center">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-            preserveAspectRatio="xMidYMid meet"
+            preserveAspectRatio="xMidYMax meet"
             onPointerDown={handleSvgPointerDown}
             className={`w-full h-full block touch-none select-none ${
               turn === 'player' ? 'cursor-crosshair' : 'cursor-default'
@@ -932,8 +931,8 @@ export default function DuelMiniGame() {
           </svg>
         </div>
 
-        {/* Nhật ký trận đấu */}
-        <div className="shrink-0 px-3 py-2 rounded-2xl bg-white border-[2.5px] border-[#593A47] shadow-[0_4px_0_#593A47] text-xs sm:text-sm font-extrabold text-center text-[#593A47]">
+        {/* Nhật ký trận đấu dạng pill nổi gọn ở đáy */}
+        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[92vw] px-4 py-1 rounded-full bg-white/90 backdrop-blur-xs border-2 border-[#593A47] shadow-[0_3px_0_#593A47] text-[10px] sm:text-xs font-extrabold text-center text-[#593A47] truncate">
           {log}
         </div>
       </div>

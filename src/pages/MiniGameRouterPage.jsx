@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { MINIGAMES_LIST, getMiniGameById } from '../config/minigamesConfig';
 import { CHARACTER_SPRITES } from '../data/characterSprites';
+import { createSpaLinkHandler } from '../utils/spaNav';
 import {
   getDailyPlayInfo,
   getStarBalance,
@@ -45,8 +46,8 @@ function LoadingFallback() {
   );
 }
 
-export default function MiniGameRouterPage() {
-  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+export default function MiniGameRouterPage({ currentPath = '' }) {
+  const path = currentPath || (typeof window !== 'undefined' ? window.location.pathname : '');
   const match = path.match(/^\/minigame\/([a-z0-9_-]+)/i);
   const gameId = match ? match[1].toLowerCase() : '';
   const GameComponent = GAME_COMPONENTS[gameId] || null;
@@ -89,6 +90,7 @@ export default function MiniGameRouterPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <a
             href="/"
+            onClick={createSpaLinkHandler('/')}
             className="kawaii-btn px-4 py-2 bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47] font-black text-sm inline-flex items-center gap-1.5"
           >
             <span>⬅️</span>
@@ -122,6 +124,7 @@ export default function MiniGameRouterPage() {
               <a
                 key={g.id}
                 href={`/minigame/${g.id}`}
+                onClick={createSpaLinkHandler(`/minigame/${g.id}`)}
                 style={{ backgroundColor: g.accentBg }}
                 className={`kawaii-card p-4 border-[3px] border-[#593A47] shadow-[0_5px_0_#593A47] hover:scale-[1.02] transition flex items-start gap-3 ${
                   !isUnlocked ? 'opacity-90' : ''

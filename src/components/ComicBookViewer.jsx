@@ -100,10 +100,11 @@ function ComicBookViewerInner({
     hostEl.appendChild(bookEl);
 
     const isPortraitMode = stageSize.w < 680;
-    const padX = isPortraitMode ? 16 : 24;
-    const padY = 24;
-    const availW = Math.max(240, stageSize.w - padX);
-    const availH = Math.max(320, stageSize.h - padY);
+    const isShortStage = stageSize.h < 340;
+    const padX = isPortraitMode ? 12 : 24;
+    const padY = isShortStage ? 8 : 24;
+    const availW = Math.max(220, stageSize.w - padX);
+    const availH = Math.max(170, stageSize.h - padY);
 
     const pageWidth = isPortraitMode ? availW : Math.floor(availW / 2);
     const pageHeight = availH;

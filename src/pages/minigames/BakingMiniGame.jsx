@@ -301,9 +301,9 @@ export default function BakingMiniGame() {
       game={game}
       result={result}
       onRestart={handleRestart}
-      maxWidthClass="max-w-full"
+      themeBg="bg-[#C68952]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#FFF3B0] border-2 border-[#593A47] text-[11px] font-black">
+        <span className="px-2.5 py-1 rounded-full bg-[#FFF3B0]/95 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
           🧁 {servedCount}/{TOTAL_GOAL} • 💢 {angryCount}/{MAX_ANGRY_FAIL} • ⭐ {score}
         </span>
       }
@@ -320,31 +320,18 @@ export default function BakingMiniGame() {
         }
       `}</style>
 
-      <div className="w-full rounded-3xl overflow-hidden border-[3px] border-[#593A47] shadow-[0_7px_0_#593A47] bg-[#FFFDF9]">
-        {/* === PHẦN 1: HÀNG CHỜ 3 KHÁCH HÀNG THEO THỨ TỰ XẾP HÀNG (1 -> 2 -> 3) === */}
-        <div className="baking-customer-section relative bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7] pt-3 pb-2.5 px-3 sm:px-6 overflow-hidden">
+      <div className="w-full h-full flex flex-col overflow-hidden">
+        {/* === PHẦN 1: CỬA SỔ TIỆM BÁNH & HÀNG CHỜ 3 KHÁCH (FULL WIDTH, KHÔNG KHUNG CARD) === */}
+        <div className="baking-customer-section relative shrink-0 bg-gradient-to-b from-[#7DD3FC] via-[#BAE6FD] to-[#FEF3C7] pt-14 sm:pt-16 pb-1.5 sm:pb-2.5 px-2.5 sm:px-6 overflow-hidden">
           <div
-            className="absolute top-0 inset-x-0 h-4 border-b-2 border-[#593A47]/60 opacity-90"
+            className="absolute top-0 inset-x-0 h-3 sm:h-4 border-b-2 border-[#593A47]/50 opacity-85"
             style={{
               backgroundImage:
                 'repeating-linear-gradient(90deg, #FF85A9 0px, #FF85A9 22px, #FFFDF9 22px, #FFFDF9 44px)',
             }}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 pb-1.5 text-[11px] font-black text-[#593A47]">
-            <span className="px-2.5 py-0.5 rounded-full bg-white/90 border-2 border-[#593A47] shadow-sm">
-              🌿 Hàng Chờ Quầy Bánh (Đầu hàng → Cuối hàng)
-            </span>
-            <span
-              className={`px-2.5 py-0.5 rounded-full border-2 border-[#593A47] shadow-sm ${
-                angryCount >= 2 ? 'bg-[#FECACA] text-[#B91C1C]' : 'bg-[#FFE066] text-[#593A47]'
-              }`}
-            >
-              💢 Khách bỏ về: {angryCount}/{MAX_ANGRY_FAIL} (3 khách bỏ về = Thua)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-5 items-end pt-1 max-w-5xl mx-auto">
+          <div className="grid grid-cols-3 gap-2 sm:gap-5 items-stretch max-w-6xl mx-auto">
             {customers.map((cust, idx) => {
               const isSelected = idx === activeSlot;
               const baseOk = isSelected && pickedBase?.id === cust.base.id;
@@ -382,7 +369,7 @@ export default function BakingMiniGame() {
                 >
                   {/* Số thứ tự xếp hàng */}
                   <span
-                    className={`absolute -top-2 -left-1.5 px-2 py-0.5 rounded-full text-white text-[10px] font-black shadow ${
+                    className={`baking-ticket-badge absolute -top-2 -left-1.5 px-2 py-0.5 rounded-full text-white text-[10px] font-black shadow z-10 ${
                       isWarning ? 'bg-[#EA580C]' : 'bg-[#593A47]'
                     }`}
                   >
@@ -468,15 +455,11 @@ export default function BakingMiniGame() {
           </div>
         </div>
 
-        {/* === PHẦN 2: KHUNG LÒ NƯỚNG BÌNH MINH GỘP CHUNG BÀN BÀY BÁNH & 1 NÚT HÀNH ĐỘNG DUY NHẤT === */}
-        <div className="baking-counter-section bg-gradient-to-b from-[#E6B88A] via-[#D9A06B] to-[#C68952] border-t-[3px] border-[#593A47] p-3 sm:p-5 space-y-3.5">
-          <div className="baking-feedback-bar px-3 py-1.5 rounded-xl bg-[#FFFDF9] border-2 border-[#593A47] text-xs sm:text-sm font-extrabold text-center text-[#593A47] shadow-sm">
-            {feedback}
-          </div>
-
-          <div className="baking-workspace-grid space-y-3.5">
-          <div className="baking-oven-card max-w-3xl mx-auto rounded-3xl bg-[#FFF6EC] border-[3px] border-[#593A47] shadow-[0_5px_0_rgba(89,58,71,0.35)] p-3.5 sm:p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* === PHẦN 2: QUẦY BẾP GỖ FULL-SCREEN (LÒ NƯỚNG TRÁI + 3 KHAY NGUYÊN LIỆU PHẢI) === */}
+        <div className="baking-counter-section flex-1 min-h-0 bg-gradient-to-b from-[#E6B88A] via-[#D9A06B] to-[#C68952] border-t-[3px] border-[#593A47] p-2.5 sm:p-5 flex flex-col">
+          <div className="baking-workspace-grid flex-1 min-h-0 max-w-6xl w-full mx-auto grid grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] gap-2.5 sm:gap-5 items-stretch">
+          <div className="baking-oven-card rounded-2xl sm:rounded-3xl bg-[#FFF6EC] border-[2.5px] sm:border-[3px] border-[#593A47] shadow-[0_5px_0_rgba(89,58,71,0.35)] p-2.5 sm:p-4 flex flex-col justify-between gap-2 min-h-0">
+            <div className="baking-oven-header flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-black text-[#593A47]">
                 🔥 Lò Nướng & Bàn Bánh — Khách #{activeCustomer?.ticketNumber} ({activeCustomer?.customerName})
               </span>
@@ -500,7 +483,7 @@ export default function BakingMiniGame() {
             </div>
 
             <div
-              className={`rounded-2xl border-[2.5px] border-[#593A47] p-3.5 transition-colors space-y-3 ${
+              className={`baking-oven-chamber rounded-2xl border-[2.5px] border-[#593A47] p-3.5 transition-colors space-y-3 ${
                 stage === 'bake'
                   ? 'bg-gradient-to-b from-[#FEF08A] via-[#FDE68A] to-[#FDBA74]'
                   : 'bg-gradient-to-b from-[#E0F2FE] to-[#BAE6FD]'
@@ -508,13 +491,13 @@ export default function BakingMiniGame() {
             >
               <div className="flex items-center justify-center">
                 <div
-                  className={`relative w-56 h-24 rounded-full bg-white border-[2.5px] border-[#593A47] shadow-inner flex flex-col items-center justify-center ${
+                  className={`baking-oven-plate relative w-56 h-24 rounded-full bg-white border-[2.5px] border-[#593A47] shadow-inner flex flex-col items-center justify-center ${
                     stage === 'bake' ? 'animate-bounce' : ''
                   }`}
                 >
                   {!pickedBase && !pickedCream && !pickedTopping ? (
-                    <span className="text-xs font-extrabold text-[#94A3B8]">
-                      Chọn 3 nguyên liệu ở khay dưới...
+                    <span className="text-xs font-extrabold text-[#94A3B8] text-center px-2">
+                      Chọn 3 nguyên liệu ở khay bên phải...
                     </span>
                   ) : (
                     <div className="flex flex-col items-center -space-y-1.5">
@@ -545,7 +528,7 @@ export default function BakingMiniGame() {
               </div>
 
               <div className={`space-y-1 transition-opacity ${stage === 'bake' ? 'opacity-100' : 'opacity-45'}`}>
-                <div className="relative w-full h-7 rounded-full bg-white border-[2.5px] border-[#593A47] overflow-hidden">
+                <div className="baking-heat-bar relative w-full h-7 rounded-full bg-white border-[2.5px] border-[#593A47] overflow-hidden">
                   <div
                     style={{ left: '33%', width: '34%' }}
                     className="absolute inset-y-0 bg-[#A8F0CB] border-x-2 border-[#16805D] flex items-center justify-center"
@@ -563,7 +546,7 @@ export default function BakingMiniGame() {
             <button
               type="button"
               onClick={handleOvenMainAction}
-              className={`kawaii-btn w-full py-3 font-black text-sm sm:text-base cursor-pointer transition ${
+              className={`baking-main-btn kawaii-btn w-full py-3 font-black text-sm sm:text-base cursor-pointer transition ${
                 stage === 'bake'
                   ? 'bg-[#FFE066] hover:bg-[#FFD166] text-[#593A47]'
                   : 'bg-[#FF85A9] hover:bg-[#FF6E99] text-[#593A47]'
@@ -573,19 +556,19 @@ export default function BakingMiniGame() {
             </button>
           </div>
 
-          {/* === PHẦN 3: 3 KHAY NGUYÊN LIỆU BẾP (6 LOẠI MỖI KHAY = 18 NGUYÊN LIỆU) === */}
-          <div className="baking-trays-grid grid grid-cols-1 lg:grid-cols-3 gap-3">
+          {/* === PHẦN 3: 3 KHAY NGUYÊN LIỆU BẾP (6 LOẠI MỖI KHAY = 18 NGUYÊN LIỆU, VỪA KHÍT 100%) === */}
+          <div className="baking-trays-grid flex flex-col justify-between gap-1.5 sm:gap-3 min-h-0">
             {[
-              { title: '1. Khay Cốt Bánh (6 loại)', items: BASES, picked: pickedBase, onPick: setPickedBase },
-              { title: '2. Khay Kem Phủ (6 loại)', items: CREAMS, picked: pickedCream, onPick: setPickedCream },
-              { title: '3. Khay Topping (6 loại)', items: TOPPINGS, picked: pickedTopping, onPick: setPickedTopping },
+              { title: '1. Cốt Bánh', items: BASES, picked: pickedBase, onPick: setPickedBase },
+              { title: '2. Kem Phủ', items: CREAMS, picked: pickedCream, onPick: setPickedCream },
+              { title: '3. Topping', items: TOPPINGS, picked: pickedTopping, onPick: setPickedTopping },
             ].map((tray) => (
               <div
                 key={tray.title}
-                className="rounded-2xl bg-[#F8FAFC] border-[2.5px] border-[#593A47] p-2.5 shadow-[inset_0_2px_4px_rgba(89,58,71,0.12)] space-y-2"
+                className="baking-tray-box flex-1 min-h-0 rounded-2xl bg-[#F8FAFC] border-[2.5px] border-[#593A47] p-1.5 sm:p-2.5 shadow-[inset_0_2px_4px_rgba(89,58,71,0.12)] flex flex-col justify-center gap-1 overflow-hidden"
               >
-                <div className="text-xs font-black text-[#593A47] px-1">{tray.title}</div>
-                <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-1.5">
+                <div className="baking-tray-title text-[10px] sm:text-xs font-black text-[#593A47] px-1 leading-tight shrink-0">{tray.title}</div>
+                <div className="grid grid-cols-6 gap-1 sm:gap-2">
                   {tray.items.map((item) => {
                     const active = tray.picked?.id === item.id;
                     return (
@@ -594,14 +577,15 @@ export default function BakingMiniGame() {
                         type="button"
                         disabled={stage === 'bake'}
                         onClick={() => tray.onPick(item)}
-                        className={`p-2 rounded-xl border-2 text-center transition cursor-pointer disabled:opacity-50 ${
+                        title={item.name}
+                        className={`p-1 sm:p-2 rounded-xl border-2 text-center transition cursor-pointer disabled:opacity-50 ${
                           active
                             ? 'bg-[#FFE4EE] border-[#593A47] shadow-[0_2px_0_#593A47] scale-[1.04]'
                             : 'bg-white border-[#CBD5E1] hover:border-[#593A47]'
                         }`}
                       >
-                        <div className="text-xl sm:text-2xl leading-none">{item.icon}</div>
-                        <div className="text-[10px] font-black mt-1 leading-tight text-[#593A47] truncate">
+                        <div className="baking-tray-icon text-base sm:text-2xl leading-none">{item.icon}</div>
+                        <div className="baking-tray-name text-[8.5px] sm:text-[10px] font-black mt-0.5 leading-tight text-[#593A47] truncate">
                           {item.name}
                         </div>
                       </button>

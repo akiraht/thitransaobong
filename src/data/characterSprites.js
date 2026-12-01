@@ -194,9 +194,9 @@ export const TOWN_CHARACTERS = [
     name: 'Anh Tia Chớp',
     role: 'DJ & Kỹ Sư Năng Lượng',
     animClass: 'char-spark-groove',
-    skillName: 'Đài Phát Thanh Hộp Nhạc Lofi',
-    skillDesc: 'Phát sóng giai điệu Hộp Nhạc (Music Box) du dương khắp con phố giúp bạn thư giãn tâm trí.',
-    skillActionLabel: '🎧 Bật / Tắt Đài Nhạc Lofi Thị Trấn',
+    skillName: 'Đài Phát Thanh 5 Kênh Nhạc Chill',
+    skillDesc: 'Đổi giữa 5 kênh nhạc nền thư giãn (Lofi Trà Chiều, Hộp Nhạc, Piano Sương Sớm, Lofi Đêm, Gió Đồng Cỏ) khắp thị trấn.',
+    skillActionLabel: '📻 Đổi 5 Kênh Nhạc Nền Chill',
     greeting:
       'Bíp bíp! Trạm Phát Sóng số 08 kết nối thành công! Bấm nút kỹ năng của anh để bật ngay giai điệu hộp nhạc lấp lánh cho cả con phố nhé!'
   },

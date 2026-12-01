@@ -275,68 +275,6 @@ export function TownArchedHeaderSvg() {
 }
 
 /**
- * Tách tên địa điểm dài thành 2 dòng cân đối theo ranh giới từ (không cắt giữa từ).
- */
-function formatHouseSignLines(rawName) {
-  const clean = (rawName || '').trim().replace(/\s+/g, ' ');
-  if (!clean) return [''];
-  // Nếu ngắn (<= 11 ký tự) hoặc chỉ 1 từ -> giữ 1 dòng
-  const words = clean.split(' ');
-  if (clean.length <= 11 || words.length <= 1) return [clean];
-
-  // Tìm điểm ngắt khoảng trắng gần giữa nhất để 2 dòng cân đối đẹp mắt
-  let bestIdx = 1;
-  let bestDiff = Infinity;
-  for (let i = 1; i < words.length; i++) {
-    const l1 = words.slice(0, i).join(' ');
-    const l2 = words.slice(i).join(' ');
-    const diff = Math.abs(l1.length - l2.length);
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      bestIdx = i;
-    }
-  }
-  return [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')];
-}
-
-/**
- * Bảng tên gỗ của từng ngôi nhà nhân vật:
- * - Font chữ sắc nét: 14px trên Mobile (SP), 16px trên PC.
- * - Tự động xuống dòng đẹp mắt khi tên dài.
- */
-export function HouseWoodenSignpostSvg({ name, className = '' }) {
-  const lines = formatHouseSignLines(name);
-
-  return (
-    <div className={`relative flex flex-col items-center select-none drop-shadow-[0_4px_4px_rgba(89,58,71,0.22)] ${className}`}>
-      {/* Mặt bảng gỗ vàng ấm */}
-      <div className="relative z-10 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-[#FCE181] border-[2.5px] border-[#593A47] shadow-[inset_0_2px_0_#FFF3B8,inset_0_-2px_0_#E9C45A] flex flex-col items-center justify-center min-w-[96px] sm:min-w-[116px]">
-        {/* Đinh tán gỗ 2 đầu */}
-        <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#C98A5B] border border-[#593A47]/60" />
-        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#C98A5B] border border-[#593A47]/60" />
-
-        <div className="landscape-house-sign px-2 text-center font-black text-[#593A47] text-[14px] md:text-[16px] leading-[1.2] tracking-tight [text-shadow:0_1px_0_#FFF8DC]">
-          {lines.map((line, idx) => (
-            <div key={idx} className="whitespace-nowrap">
-              {line}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 2 Cọc gỗ cắm xuống bãi cỏ */}
-      <div className="relative -mt-0.5 flex items-end justify-between w-14 sm:w-16 px-2">
-        <div className="w-2.5 h-3.5 bg-[#C98A5B] border-x-2 border-b-2 border-[#593A47] rounded-b-sm" />
-        <div className="w-2.5 h-3.5 bg-[#C98A5B] border-x-2 border-b-2 border-[#593A47] rounded-b-sm" />
-      </div>
-
-      {/* Bóng cỏ nhỏ dưới chân cọc */}
-      <div className="w-16 h-2 -mt-1 rounded-full bg-[#68B67E]/65" />
-    </div>
-  );
-}
-
-/**
  * Ngôi nhà của User ở đỉnh đồi cuối con đường lát đá (Đã tăng kích thước x2 uy nghi & nổi bật):
  */
 export function UserHouseSvg({ houseTitle = 'Nhà Của Bạn', isRegistered = false, className = '' }) {

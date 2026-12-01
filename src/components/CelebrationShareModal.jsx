@@ -67,19 +67,19 @@ export default function CelebrationShareModal({
       }}
       className="fixed inset-0 z-[9990] bg-[#593A47]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
     >
-      <div className="kawaii-card w-full max-w-md p-6 bg-gradient-to-b from-[#FFFDF9] to-[#FFF4F8] text-center relative pop-in my-auto space-y-4">
+      <div className="celebration-modal-card kawaii-card w-full max-w-md p-6 bg-gradient-to-b from-[#FFFDF9] to-[#FFF4F8] text-center relative pop-in my-auto space-y-4">
         {/* Nút đóng */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng chúc mừng"
-          className="kawaii-btn w-9 h-9 bg-[#FFE4EE] text-[#593A47] font-black text-sm flex items-center justify-center absolute -top-3.5 -right-3"
+          className="kawaii-btn w-8 h-8 sm:w-9 sm:h-9 bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47] font-black text-sm flex items-center justify-center absolute top-2.5 right-2.5 z-20 cursor-pointer"
         >
           ✕
         </button>
 
         {/* Huy chương / Icon chúc mừng */}
-        <div className="flex flex-col items-center gap-2">
+        <div className="celebration-badge-wrap flex flex-col items-center gap-2">
           <div
             style={{
               backgroundColor: event.badgeBg || '#FFF3B0',

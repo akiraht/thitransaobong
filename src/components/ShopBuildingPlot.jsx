@@ -1,40 +1,33 @@
 import React, { useState } from 'react';
 import { CHARACTER_SPRITES } from '../data/characterSprites';
+import { resolvePlotForViewport } from '../config/maps_plots_config';
 
 /**
  * NGÔI NHÀ CỬA TIỆM + NHÂN VẬT CHỦ TIỆM ĐẶT TRỰC TIẾP TRÊN Ô ĐẤT TRỐNG CỦA MỖI BẢN ĐỒ
- * - Tự động nhận ảnh thiết kế riêng nếu thả vào `public/images/shops/`:
- *   + Nhà tiệm: `house-shop_hope.webp`, `house-shop_astro.webp`, `house-shop_weather.webp`, `house-shop_mischief.webp`
- *   + NPC chủ tiệm: `npc-shop_hope.webp`, `npc-shop_astro.webp`, `npc-shop_weather.webp`, `npc-shop_mischief.webp`
- * - Khi chưa có ảnh riêng sẽ hiển thị Ngôi Nhà Cửa Tiệm Kawaii SVG + NPC dự phòng đồng bộ tỷ lệ với nhà cư dân.
+ * - Hỗ trợ tọa độ riêng cho SP Mobile ngang qua `shop.sp: { x, y, scale }`.
  */
-export default function ShopBuildingPlot({ shop, onOpenShop }) {
+export default function ShopBuildingPlot({ shop, isMobileSp = false }) {
   const [houseImgErr, setHouseImgErr] = useState(false);
   const [npcImgErr, setNpcImgErr] = useState(false);
 
   if (!shop) return null;
 
   const npcSrc = !npcImgErr && shop.npcImage ? shop.npcImage : CHARACTER_SPRITES[shop.keeperNpcId];
+  const pos = resolvePlotForViewport(shop, isMobileSp);
 
   return (
     <div
       style={{
-        left: `${shop.x}%`,
-        top: `${shop.y}%`,
-        zIndex: Math.round(shop.y * 10),
-        transform: `translate(-50%, -82%) scale(${shop.scale || 0.94})`,
+        left: `${pos.xPct}%`,
+        top: `${pos.yPct}%`,
+        zIndex: Math.round(pos.yPct * 10),
+        transform: `translate(-50%, -82%) scale(${pos.scale || 0.94})`,
         transformOrigin: 'bottom center',
       }}
-      className="absolute pointer-events-auto select-none"
+      className="absolute pointer-events-none select-none"
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenShop?.(shop);
-        }}
-        title={`Ghé ${shop.name} — Mua đồ trang trí Ngôi Nhà`}
-        className="town-shop-scale group relative flex flex-col items-center focus:outline-none cursor-pointer transition-transform duration-300 hover:scale-105 hover:-translate-y-1"
+      <div
+        className="town-shop-scale relative flex flex-col items-center"
       >
         {/* Ngôi nhà Cửa Tiệm (ảnh thiết kế riêng hoặc SVG nhà tiệm Kawaii chuẩn tỷ lệ) */}
         <div className="relative flex items-end justify-center">
@@ -138,7 +131,7 @@ export default function ShopBuildingPlot({ shop, onOpenShop }) {
           <span>{shop.icon}</span>
           <span>{shop.name}</span>
         </div>
-      </button>
+      </div>
     </div>
   );
 }

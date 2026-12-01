@@ -136,69 +136,62 @@ export default function SnowconeMiniGame() {
       game={game}
       result={result}
       onRestart={handleRestart}
-      fullViewport
-      maxWidthClass="max-w-xl"
+      themeBg="bg-gradient-to-b from-[#93C5FD] via-[#E0F2FE] to-[#FFFFFF]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#EBF8FF] border-2 border-[#593A47] text-[11px] font-black">
-          🍧 {scoops}/{GOAL_SCOOPS} • {'❤️'.repeat(hp)}
+        <span className="px-2.5 py-1 rounded-full bg-white/90 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
+          {'❤️'.repeat(hp)}
         </span>
       }
-    >
-      <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
-        <div
-          ref={arenaRef}
-          onPointerDown={(e) => moveCatcherToPointer(e.clientX)}
-          onPointerMove={(e) => {
-            if (e.buttons > 0 || e.pointerType === 'touch') {
-              moveCatcherToPointer(e.clientX);
-            }
-          }}
-          className={`relative flex-1 min-h-[340px] w-full rounded-3xl bg-gradient-to-b from-[#93C5FD] via-[#E0F2FE] to-[#FFFFFF] border-[3px] border-[#593A47] shadow-[0_7px_0_#593A47] overflow-hidden cursor-ew-resize touch-none ${
-            hitFlash ? 'ring-4 ring-[#FB7185]' : ''
-          }`}
-        >
-          {/* Thanh tiến độ */}
-          <div className="absolute top-3 inset-x-4 z-20 flex items-center gap-2 pointer-events-none">
-            <div className="flex-1 h-3 rounded-full bg-white border-2 border-[#593A47] overflow-hidden">
-              <div
-                style={{ width: `${Math.min(100, (scoops / GOAL_SCOOPS) * 100)}%` }}
-                className="h-full bg-gradient-to-r from-[#FF85A9] to-[#FFE066] transition-all"
-              />
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#593A47] text-[11px] font-black">
-              🍧 {scoops}/{GOAL_SCOOPS}
-            </span>
-          </div>
-
-          {items.map((it) => (
+      headerCenter={
+        <div className="flex items-center gap-2 bg-white/85 backdrop-blur-xs px-3 py-1 rounded-full border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47]">
+          <div className="w-24 sm:w-44 h-2.5 rounded-full bg-[#F1F5F9] border border-[#593A47] overflow-hidden">
             <div
-              key={it.id}
-              style={{ left: `${it.x}%`, top: `${it.y}%` }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl drop-shadow pointer-events-none"
-            >
-              {it.icon}
-            </div>
-          ))}
-
-          {/* Cô Tuyết Bông cầm ly kem hứng quà */}
-          <div
-            style={{ left: `${catcherX}%`, top: '86%' }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
-          >
-            <div className="px-3 py-1 rounded-full bg-[#FFE066] border-2 border-[#593A47] text-lg shadow -mb-2 z-10">
-              🧇
-            </div>
-            <img
-              src={CHARACTER_SPRITES.snowflake}
-              alt="Cô Tuyết Bông"
-              className="w-16 h-16 object-contain drop-shadow"
+              style={{ width: `${Math.min(100, (scoops / GOAL_SCOOPS) * 100)}%` }}
+              className="h-full bg-gradient-to-r from-[#FF85A9] to-[#FFE066] transition-all"
             />
           </div>
+          <span className="text-[10px] sm:text-xs font-black text-[#593A47]">
+            🍧 {scoops}/{GOAL_SCOOPS}
+          </span>
         </div>
+      }
+    >
+      <div
+        ref={arenaRef}
+        onPointerDown={(e) => moveCatcherToPointer(e.clientX)}
+        onPointerMove={(e) => {
+          if (e.buttons > 0 || e.pointerType === 'touch') {
+            moveCatcherToPointer(e.clientX);
+          }
+        }}
+        className={`relative w-full h-full overflow-hidden cursor-ew-resize touch-none ${
+          hitFlash ? 'ring-4 ring-inset ring-[#FB7185]' : ''
+        }`}
+      >
+        {items.map((it) => (
+          <div
+            key={it.id}
+            style={{ left: `${it.x}%`, top: `${it.y}%` }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-5xl drop-shadow pointer-events-none"
+          >
+            {it.icon}
+          </div>
+        ))}
 
-        <p className="text-center text-[11px] font-bold text-[#7D5867] shrink-0">
-          Kéo ngang bằng ngón tay / chuột hoặc phím <strong>← / →</strong> để hứng 🍧 và né 💣!
-        </p>
+        {/* Cô Tuyết Bông cầm ly kem hứng quà */}
+        <div
+          style={{ left: `${catcherX}%`, top: '86%' }}
+          className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
+        >
+          <div className="px-3 py-1 rounded-full bg-[#FFE066] border-2 border-[#593A47] text-lg sm:text-2xl shadow -mb-2 z-10">
+            🧇
+          </div>
+          <img
+            src={CHARACTER_SPRITES.snowflake}
+            alt="Cô Tuyết Bông"
+            className="w-16 h-16 sm:w-22 sm:h-22 object-contain drop-shadow"
+          />
+        </div>
       </div>
     </MiniGameShell>
   );

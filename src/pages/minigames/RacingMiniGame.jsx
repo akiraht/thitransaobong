@@ -268,139 +268,114 @@ export default function RacingMiniGame() {
       game={game}
       result={result}
       onRestart={handleRestart}
-      fullViewport
-      maxWidthClass="max-w-full"
+      themeBg="bg-gradient-to-b from-[#7DD3FC] via-[#D8F3FF] to-[#FFFDF9]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#DFF8EB] border-2 border-[#593A47] text-[11px] font-black">
-          ⭐ {stars} • ⚡{currentTier.label} • {'❤️'.repeat(hp)}
+        <span className="px-2.5 py-1 rounded-full bg-[#DFF8EB]/95 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
+          ⭐ {stars}/{DAILY_GOAL_STARS} • ⚡{currentTier.label} • {'❤️'.repeat(hp)}
+        </span>
+      }
+      headerCenter={
+        <span className="px-3 py-1 rounded-full bg-[#FFE066]/95 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black text-[#593A47]">
+          🏆 Kỷ lục: {bestScore}
         </span>
       }
     >
-      <div className="w-full flex-1 min-h-0 flex items-stretch justify-center gap-4">
+      <div className="relative w-full h-full flex items-stretch justify-center overflow-hidden">
         {/* Ảnh cảnh vật bên trái trên PC */}
         <SideSceneryPanel src={SIDE_LEFT_IMG} side="left" tierLabel={currentTier.label} />
 
-        {/* Cột giữa: Đường đua 3 làn + điều khiển */}
-        <div className="w-full max-w-md flex-1 min-h-0 flex flex-col gap-2">
-          {/* Thanh trạng thái tốc độ & nhiệm vụ ngày */}
-          <div className="shrink-0 px-3 py-1.5 rounded-2xl bg-white border-2 border-[#593A47] flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-black">
-            <span className={dailyDone ? 'text-[#16805D]' : 'text-[#593A47]'}>
-              {dailyDone
-                ? '✅ Đạt mốc NV Ngày (x2 & 15⭐)!'
-                : `🎯 NV Ngày: x2 & ${Math.min(stars, DAILY_GOAL_STARS)}/${DAILY_GOAL_STARS}⭐`}
-            </span>
-            <span className="text-[#D9386A]">
-              ⚡ {currentTier.label} {nextTier ? `(→ ${nextTier.label} ở ${nextTier.minStars}⭐)` : '(MAX!)'}
-            </span>
+        {/* Đường đua 3 làn mây full chiều cao 100dvh không viền gò bó */}
+        <div
+          onPointerDown={handleTrackPointerDown}
+          className={`relative w-full max-w-xl h-full bg-gradient-to-b from-[#7DD3FC]/70 via-[#D8F3FF]/85 to-[#FFFDF9]/95 border-x-[3px] border-[#593A47]/25 overflow-hidden cursor-pointer touch-none transition-colors ${
+            hitFlash ? 'ring-4 ring-inset ring-[#FB7185]' : ''
+          }`}
+        >
+          {/* Banner tăng tốc x2..x10 */}
+          {speedUpBanner && (
+            <div className="absolute top-16 inset-x-0 z-30 flex justify-center pointer-events-none">
+              <span className="px-4 py-1.5 rounded-full bg-[#FF85A9] border-2 border-[#593A47] text-xs font-black text-white shadow animate-bounce">
+                {speedUpBanner}
+              </span>
+            </div>
+          )}
+
+          {/* Vạch kẻ 3 làn */}
+          <div className="absolute inset-0 grid grid-cols-3 pointer-events-none">
+            <div className="border-r-2 border-dashed border-[#593A47]/25" />
+            <div className="border-r-2 border-dashed border-[#593A47]/25" />
+            <div />
           </div>
 
-          {/* Đường đua 3 làn mây co giãn toàn bộ chiều cao thiết bị */}
-          <div
-            onPointerDown={handleTrackPointerDown}
-            className={`relative w-full flex-1 min-h-[300px] rounded-3xl bg-gradient-to-b from-[#7DD3FC] via-[#D8F3FF] to-[#FFFDF9] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] overflow-hidden cursor-pointer touch-none transition-colors ${
-              hitFlash ? 'ring-4 ring-[#FB7185]' : ''
-            }`}
-          >
-            {/* Thông tin kỷ lục & tốc độ góc trên */}
-            <div className="absolute top-2.5 inset-x-3 z-20 flex items-center justify-between pointer-events-none">
-              <span className="px-2.5 py-0.5 rounded-full bg-white/90 border-2 border-[#593A47] text-[11px] font-black text-[#593A47]">
-                ⭐ {stars} sao
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFE066] border-2 border-[#593A47] text-[11px] font-black text-[#593A47]">
-                🏆 Kỷ lục: {bestScore}
-              </span>
-            </div>
-
-            {/* Banner tăng tốc x2..x10 */}
-            {speedUpBanner && (
-              <div className="absolute top-14 inset-x-0 z-30 flex justify-center pointer-events-none">
-                <span className="px-4 py-1.5 rounded-full bg-[#FF85A9] border-2 border-[#593A47] text-xs font-black text-white shadow animate-bounce">
-                  {speedUpBanner}
-                </span>
-              </div>
-            )}
-
-            {/* Vạch kẻ 3 làn */}
-            <div className="absolute inset-0 grid grid-cols-3 pointer-events-none">
-              <div className="border-r-2 border-dashed border-[#593A47]/20" />
-              <div className="border-r-2 border-dashed border-[#593A47]/20" />
-              <div />
-            </div>
-
-            {/* Vật phẩm rơi xuống */}
-            {items.map((it) => (
-              <div
-                key={it.id}
-                style={{
-                  left: `${it.lane * 33.33 + 16.66}%`,
-                  top: `${it.y}%`,
-                }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl drop-shadow pointer-events-none"
-              >
-                {it.kind === 'star' ? '⭐' : '⛈️'}
-              </div>
-            ))}
-
-            {/* Bé Sao Bông lướt trên đám mây bồng bềnh */}
+          {/* Vật phẩm rơi xuống */}
+          {items.map((it) => (
             <div
+              key={it.id}
               style={{
-                left: `${lane * 33.33 + 16.66}%`,
-                top: '85%',
+                left: `${it.lane * 33.33 + 16.66}%`,
+                top: `${it.y}%`,
               }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-100 flex flex-col items-center pointer-events-none"
+              className="absolute -translate-x-1/2 -translate-y-1/2 text-3xl sm:text-4xl drop-shadow pointer-events-none"
             >
-              <img
-                src={CHARACTER_SPRITES.user_character}
-                alt="Bé Sao Bông"
-                className="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-[0_4px_4px_rgba(89,58,71,0.3)] z-10"
-              />
-              {/* Tấm ván hình dáng đám mây kawaii */}
-              <svg
-                viewBox="0 0 110 44"
-                className="w-20 sm:w-24 h-8 -mt-3 drop-shadow-[0_3px_2px_rgba(89,58,71,0.22)]"
-              >
-                <path
-                  d="M24 36 C12 36 6 29 8 21 C9 14 16 11 23 13 C27 5 39 3 48 9 C55 2 70 3 76 12 C85 9 96 14 98 22 C100 30 93 36 82 36 Z"
-                  fill="#FFFFFF"
-                  stroke="#593A47"
-                  strokeWidth="4"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M22 30 C35 33 74 33 86 29"
-                  fill="none"
-                  stroke="#BAE6FD"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </svg>
+              {it.kind === 'star' ? '⭐' : '⛈️'}
             </div>
-          </div>
+          ))}
 
-          {/* Nút điều khiển cảm ứng trái/phải */}
-          <div className="racing-controls-bar grid grid-cols-2 gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={moveLeft}
-              className="kawaii-btn py-2.5 bg-[#FFF3B0] hover:bg-[#FFE066] text-[#593A47] font-black text-sm sm:text-base cursor-pointer"
+          {/* Bé Sao Bông lướt trên đám mây bồng bềnh */}
+          <div
+            style={{
+              left: `${lane * 33.33 + 16.66}%`,
+              top: '84%',
+            }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-100 flex flex-col items-center pointer-events-none"
+          >
+            <img
+              src={CHARACTER_SPRITES.user_character}
+              alt="Bé Sao Bông"
+              className="w-14 h-14 sm:w-20 sm:h-20 object-contain drop-shadow-[0_4px_4px_rgba(89,58,71,0.3)] z-10"
+            />
+            <svg
+              viewBox="0 0 110 44"
+              className="w-18 sm:w-24 h-7 sm:h-8 -mt-3 drop-shadow-[0_3px_2px_rgba(89,58,71,0.22)]"
             >
-              ⬅️ Sang Trái
-            </button>
-            <button
-              type="button"
-              onClick={moveRight}
-              className="kawaii-btn py-2.5 bg-[#FFF3B0] hover:bg-[#FFE066] text-[#593A47] font-black text-sm sm:text-base cursor-pointer"
-            >
-              Sang Phải ➡️
-            </button>
+              <path
+                d="M24 36 C12 36 6 29 8 21 C9 14 16 11 23 13 C27 5 39 3 48 9 C55 2 70 3 76 12 C85 9 96 14 98 22 C100 30 93 36 82 36 Z"
+                fill="#FFFFFF"
+                stroke="#593A47"
+                strokeWidth="4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M22 30 C35 33 74 33 86 29"
+                fill="none"
+                stroke="#BAE6FD"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </svg>
           </div>
-          <p className="racing-helper-tip text-center text-[11px] font-bold text-[#7D5867] shrink-0">
-            Chạm làn đường, bấm nút hoặc phím <strong>← / →</strong> (A / D). Chạy vô hạn, ăn ⭐ né ⛈️!
-          </p>
         </div>
 
         {/* Ảnh cảnh vật bên phải trên PC */}
         <SideSceneryPanel src={SIDE_RIGHT_IMG} side="right" tierLabel={currentTier.label} />
+
+        {/* 2 Nút cảm ứng nổi ở 2 góc đáy màn hình (phong cách game arcade mobile) */}
+        <button
+          type="button"
+          onClick={moveLeft}
+          aria-label="Sang trái"
+          className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-20 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#FFF3B0]/90 hover:bg-[#FFE066] border-[3px] border-[#593A47] shadow-[0_5px_0_#593A47] flex items-center justify-center text-xl sm:text-2xl font-black text-[#593A47] active:translate-y-1 transition cursor-pointer"
+        >
+          ⬅️
+        </button>
+        <button
+          type="button"
+          onClick={moveRight}
+          aria-label="Sang phải"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#FFF3B0]/90 hover:bg-[#FFE066] border-[3px] border-[#593A47] shadow-[0_5px_0_#593A47] flex items-center justify-center text-xl sm:text-2xl font-black text-[#593A47] active:translate-y-1 transition cursor-pointer"
+        >
+          ➡️
+        </button>
       </div>
     </MiniGameShell>
   );

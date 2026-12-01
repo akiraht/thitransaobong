@@ -29,6 +29,7 @@ export default function QuestTrackerHud({
   const dailyList = dailyQuestsState?.quests || [];
   const dailyDoneCount = dailyList.filter((q) => q.done).length;
   const dailyTotal = dailyList.length || 5;
+  const dailyRemaining = Math.max(0, dailyTotal - dailyDoneCount);
   const canClaimBox = dailyDoneCount >= dailyTotal && !dailyQuestsState?.boxClaimed;
 
   const allInWorld = Object.values(questsState?.quests || {});
@@ -45,7 +46,7 @@ export default function QuestTrackerHud({
         onClick={onToggleOpen}
         aria-label="Mở Sổ Tay Hành Trình"
         title="Sổ Tay Hành Trình & Gợi Ý Nhiệm Vụ"
-        className={`h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border-[2.5px] border-[#593A47] shadow-[0_3px_0_#593A47] flex items-center gap-1.5 font-black text-xs sm:text-sm text-[#593A47] transition active:translate-y-0.5 pointer-events-auto select-none ${
+        className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border-[2.5px] border-[#593A47] shadow-[0_3px_0_#593A47] flex items-center justify-center font-black text-sm sm:text-base text-[#593A47] transition active:translate-y-0.5 pointer-events-auto select-none cursor-pointer ${
           canClaimBox
             ? 'bg-[#6EE7B7] animate-bounce'
             : activeInWorld.length > 0
@@ -53,11 +54,15 @@ export default function QuestTrackerHud({
             : 'bg-white/95 hover:bg-[#FFF4BD]'
         }`}
       >
-        <span className="text-sm sm:text-base">{canClaimBox ? '🎁' : '📜'}</span>
-        <span className="hidden sm:inline">Hành trình</span>
-        <span className="min-w-[24px] h-[18px] px-1 rounded-full bg-[#FF6B9D] border-[1.5px] border-[#593A47] text-white text-[10px] font-black flex items-center justify-center leading-none">
-          {dailyDoneCount}/{dailyTotal}
-        </span>
+        <span>{canClaimBox ? '🎁' : '📜'}</span>
+        {dailyRemaining > 0 && (
+          <span
+            aria-label={`Còn ${dailyRemaining} nhiệm vụ chưa hoàn thành`}
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF6B9D] border-[1.5px] border-[#593A47] text-white text-[10px] font-black flex items-center justify-center leading-none shadow-sm"
+          >
+            {dailyRemaining}
+          </span>
+        )}
       </button>
 
       {/* POPOVER / MODAL SỔ TAY HÀNH TRÌNH (CĂN PHẢI TRÊN PC, GIỮA TRÊN MOBILE) */}

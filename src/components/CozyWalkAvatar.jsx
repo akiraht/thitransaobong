@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { TOWN_CHARACTERS, CHARACTER_SPRITES } from '../data/characterSprites';
 import { getPlayerSkinById } from '../config/progressionConfig';
 import { getTownObstacles, getHillLandmarks } from '../data/townHousesConfig';
@@ -49,18 +50,21 @@ export default function CozyWalkAvatar({
   isMovementLocked = false,
   onSelectCharacter,
   onOpenUserHouse,
+  onOpenShop,
   onOpenHistoryModal,
   onClickCentralStarFountain,
   isTownUnlocked = true,
   onPlayerMove,
   externalTargetPos,
+  joystickVectorRef = null,
   onDialogueChange,
   renderDialogueDirectly = false,
   customObstacles,
   customLandmarks,
   resetPosition,
   portals,
-  onTriggerPortal
+  onTriggerPortal,
+  onWalkGuideChange
 }) {
   const activeObstacles = customObstacles || TOWN_OBSTACLES;
   const activeLandmarks = customLandmarks || HILL_LANDMARKS;
@@ -78,22 +82,55 @@ export default function CozyWalkAvatar({
   // Hiệu ứng Click Ripple (Đốm sao lấp lánh khi click chuột trái di chuyển)
   const [clickRipple, setClickRipple] = useState(null);
 
-  // Modal Hướng Dẫn Điều Khiển Lần Đầu (Chỉ hiện 1 lần duy nhất ở giữa sau khi bốc sao)
-  const [showWalkGuideModal, setShowWalkGuideModal] = useState(() => {
-    if (typeof window === 'undefined') return false;
+  // Hướng dẫn tương tác lần đầu (2 bước: 1. Giữ-kéo di chuyển -> 2. Ghé thăm ngôi nhà được focus)
+  const [tutorialStep, setTutorialStep] = useState(() => {
+    if (typeof window === 'undefined') return 'done';
     try {
-      return !localStorage.getItem('tts_has_seen_walk_guide');
+      return localStorage.getItem('tts_has_seen_walk_guide') ? 'done' : 'move';
     } catch {
-      return false;
+      return 'done';
     }
   });
+  const [tutorialMovePct, setTutorialMovePct] = useState(0);
+  const tutorialDistRef = useRef(0);
+  const tutorialStepRef = useRef(tutorialStep);
+  tutorialStepRef.current = tutorialStep;
 
-  const handleCloseGuideModal = () => {
-    setShowWalkGuideModal(false);
+  const finishTutorial = useCallback(() => {
+    setTutorialStep('done');
     try {
       localStorage.setItem('tts_has_seen_walk_guide', 'true');
-    } catch {}
-  };
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof onWalkGuideChange === 'function') {
+      onWalkGuideChange(Boolean(isTownUnlocked && tutorialStep !== 'done'));
+    }
+  }, [isTownUnlocked, tutorialStep, onWalkGuideChange]);
+
+  // Hoàn tất Bước 2 ngay khi người chơi di chuyển đến gần bất kỳ ngôi nhà nào
+  useEffect(() => {
+    if (
+      tutorialStep === 'visit_house' &&
+      activeNearLandmark &&
+      (activeNearLandmark.type === 'character' || activeNearLandmark.type === 'user')
+    ) {
+      finishTutorial();
+    }
+  }, [tutorialStep, activeNearLandmark, finishTutorial]);
+
+  // Ngôi nhà được focus ở Bước 2 hướng dẫn (ưu tiên Bé Sao Bông trên Map 1)
+  const tutorialTargetHouse = useMemo(() => {
+    if (tutorialStep !== 'visit_house') return null;
+    return (
+      activeLandmarks.find((lm) => lm.id === 'star' || lm.charId === 'star') ||
+      activeLandmarks.find((lm) => lm.type === 'character') ||
+      null
+    );
+  }, [tutorialStep, activeLandmarks]);
 
   // Cooldown bảo vệ cổng dịch chuyển (ngăn chuyển đổi map liên tục)
   const portalCooldownRef = useRef(Date.now() + 2500);
@@ -273,6 +310,17 @@ export default function CozyWalkAvatar({
         vy *= 0.7071;
       }
 
+      // Đọc Virtual Joystick (giữ ngón tay / giữ chuột kéo) nếu bàn phím không bấm
+      if (vx === 0 && vy === 0 && joystickVectorRef?.current) {
+        const jv = joystickVectorRef.current;
+        if (Math.hypot(jv.vx, jv.vy) > 0.05) {
+          vx = jv.vx;
+          vy = jv.vy;
+          if (vx > 0.08) setFacingRight(true);
+          else if (vx < -0.08) setFacingRight(false);
+        }
+      }
+
       let isMovingNow = false;
 
       if (vx !== 0 || vy !== 0) {
@@ -280,10 +328,25 @@ export default function CozyWalkAvatar({
         stuckFrameCountRef.current = 0;
         isMovingNow = true;
 
-        const nextX = posRef.current.x + vx * speed * dt;
-        const nextY = posRef.current.y + vy * speed * dt;
-        const resolved = stepWithCollision(posRef.current.x, posRef.current.y, nextX, nextY);
+        const prevX = posRef.current.x;
+        const prevY = posRef.current.y;
+        const nextX = prevX + vx * speed * dt;
+        const nextY = prevY + vy * speed * dt;
+        const resolved = stepWithCollision(prevX, prevY, nextX, nextY);
         setPlayerPos(resolved);
+
+        // Cập nhật tiến độ Bước 1 của Hướng Dẫn Tương Tác (di chuyển đủ 12 đơn vị)
+        if (tutorialStepRef.current === 'move') {
+          const moved = Math.hypot(resolved.x - prevX, resolved.y - prevY);
+          if (moved > 0.01) {
+            tutorialDistRef.current += moved;
+            const pct = Math.min(100, Math.round((tutorialDistRef.current / 12) * 100));
+            setTutorialMovePct(pct);
+            if (pct >= 100) {
+              setTutorialStep('visit_house');
+            }
+          }
+        }
       } else if (targetClickPosRef.current) {
         const target = targetClickPosRef.current;
         const dx = target.x - posRef.current.x;
@@ -400,11 +463,15 @@ export default function CozyWalkAvatar({
       }
     } else if (activeNearLandmark.type === 'user') {
       if (typeof onOpenUserHouse === 'function') onOpenUserHouse();
+    } else if (activeNearLandmark.type === 'shop') {
+      if (typeof onOpenShop === 'function' && activeNearLandmark.shopData) {
+        onOpenShop(activeNearLandmark.shopData);
+      }
     } else if (activeNearLandmark.type === 'fountain' || activeNearLandmark.id === 'wishing_star_jar') {
       if (typeof onOpenHistoryModal === 'function') onOpenHistoryModal();
       else if (typeof onClickCentralStarFountain === 'function') onClickCentralStarFountain();
     }
-  }, [activeNearLandmark, onSelectCharacter, onOpenUserHouse, onOpenHistoryModal, onClickCentralStarFountain]);
+  }, [activeNearLandmark, onSelectCharacter, onOpenUserHouse, onOpenShop, onOpenHistoryModal, onClickCentralStarFountain]);
 
   // Báo dữ liệu hội thoại lên cha
   useEffect(() => {
@@ -582,109 +649,59 @@ export default function CozyWalkAvatar({
         </div>
       </div>
 
-      {/* ================= 3. MODAL HƯỚNG DẪN ĐI DẠO LẦN ĐẦU Ở GIỮA MÀN HÌNH ================= */}
-      {/* Chỉ xuất hiện lần đầu khi vào web (sau khi chọn xong hũ sao) và không hiện lại với thiết bị đã mở */}
-      {isTownUnlocked && showWalkGuideModal && (
-        <div className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-[#593A47]/45 backdrop-blur-sm select-none pop-in">
-          <div className="relative w-full max-w-md p-6 sm:p-7 rounded-3xl bg-white/95 border-[3.5px] border-[#593A47] shadow-[0_10px_0_#593A47] flex flex-col items-center text-center">
-            {/* Nút đóng góc phải */}
-            <button
-              type="button"
-              onClick={handleCloseGuideModal}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47] font-black text-xs flex items-center justify-center border-2 border-[#593A47] shadow-[0_2px_0_#593A47]"
-              title="Đóng hướng dẫn"
-            >
-              ✕
-            </button>
+      {/* ================= 3. HƯỚNG DẪN TƯƠNG TÁC LẦN ĐẦU (FOCUS SPOTLIGHT 2 BƯỚC) ================= */}
+      {/* Vòng sáng Focus trên ngôi nhà mục tiêu ở Bước 2 */}
+      {isTownUnlocked && tutorialStep === 'visit_house' && tutorialTargetHouse && (
+        <div
+          style={{
+            left: `${tutorialTargetHouse.x}%`,
+            top: `${tutorialTargetHouse.y}%`,
+            zIndex: 870,
+          }}
+          className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none flex flex-col items-center"
+        >
+          <span className="mb-1 px-2.5 py-0.5 rounded-full bg-[#FFE066] border-2 border-[#593A47] shadow-[0_3px_0_#593A47] text-[10px] sm:text-xs font-black text-[#593A47] animate-bounce whitespace-nowrap">
+            👇 Đi tới đây nhé!
+          </span>
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-[4px] border-[#FFE066] bg-[#FFE066]/20 shadow-[0_0_24px_rgba(255,224,102,0.95)] animate-ping" />
+        </div>
+      )}
 
-            {/* Icon & Tiêu đề */}
-            <div className="w-16 h-16 rounded-2xl bg-[#FFF3B0] border-2 border-[#593A47] shadow-[0_3px_0_#593A47] flex items-center justify-center text-3xl mb-3 animate-bounce">
-              🚶
-            </div>
-
-            <h3 className="text-lg sm:text-xl font-black text-[#593A47] tracking-tight">
-              Hướng Dẫn Đi Dạo Thị Trấn
-            </h3>
-            <p className="text-xs sm:text-sm font-bold text-[#8C6575] mt-1 mb-4">
-              Chào bạn nhỏ! Dưới đây là cách khám phá thế giới 2.5D:
-            </p>
-
-            {/* Các mẹo điều khiển (Phân tách riêng cho Điện thoại cảm ứng & PC) */}
-            <div className="w-full flex flex-col gap-2.5 text-left mb-5">
-              <div className="p-3 rounded-2xl bg-[#FFF9E6] border-2 border-[#593A47]/30 flex items-start gap-3">
-                <span className="text-xl">{isTouchDevice ? '👆' : '🖱️'}</span>
-                <div>
-                  <h4 className="text-xs font-black text-[#593A47]">
-                    {isTouchDevice ? 'Chạm Lên Bãi Cỏ Để Bước Tới' : 'Click Chuột Trái / Chạm Màn Hình'}
-                  </h4>
-                  <p className="text-[11px] font-semibold text-[#8C6575]">
-                    {isTouchDevice
-                      ? 'Chạm vào bất kỳ điểm nào trên bãi cỏ hoặc con đường để bé tự bước tới đó.'
-                      : 'Click vào bất kỳ điểm nào trên bãi cỏ hoặc con đường để bé tự bước tới đó.'}
-                  </p>
-                </div>
+      {/* Thanh hướng dẫn nổi gọn phía dưới đỉnh màn hình (KHÔNG chặn kéo Joystick!) */}
+      {isTownUnlocked && tutorialStep !== 'done' && typeof document !== 'undefined' && createPortal(
+        <div
+          style={{ top: 'calc(max(0.5rem, env(safe-area-inset-top)) + 48px)' }}
+          className="fixed left-1/2 -translate-x-1/2 z-[940] w-[92vw] max-w-md pointer-events-none select-none pop-in"
+        >
+          <div className="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#FFFDF9]/95 border-[2.5px] border-[#593A47] shadow-[0_5px_0_#593A47] flex items-center gap-2.5 text-[#593A47]">
+            <span className="w-9 h-9 rounded-xl bg-[#FFE066] border-2 border-[#593A47] flex items-center justify-center text-lg shrink-0 animate-bounce">
+              {tutorialStep === 'move' ? '🕹️' : '🏡'}
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="text-[11px] sm:text-xs font-black leading-snug">
+                {tutorialStep === 'move'
+                  ? 'Bước 1/2: Giữ ngón tay (hoặc giữ chuột) & kéo để bé di chuyển!'
+                  : `Bước 2/2: Kéo bé đến gần cửa nhà ${tutorialTargetHouse?.speaker || 'cư dân'} để trò chuyện!`}
               </div>
-
-              {isTouchDevice ? (
-                <div className="p-3 rounded-2xl bg-[#FFF0F5] border-2 border-[#593A47]/30 flex items-start gap-3">
-                  <span className="text-xl">👈</span>
-                  <div>
-                    <h4 className="text-xs font-black text-[#593A47]">Vuốt Ngang 1 Ngón Để Ngắm Phố</h4>
-                    <p className="text-[11px] font-semibold text-[#8C6575]">
-                      Vuốt nhẹ sang trái hoặc phải để ngắm toàn bộ các ngôi nhà trên bản đồ.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3 rounded-2xl bg-[#FFF0F5] border-2 border-[#593A47]/30 flex items-start gap-3">
-                  <span className="text-xl">⌨️</span>
-                  <div>
-                    <h4 className="text-xs font-black text-[#593A47]">Phím W - A - S - D hoặc Mũi Tên</h4>
-                    <p className="text-[11px] font-semibold text-[#8C6575]">
-                      Dùng bàn phím để di chuyển tự do khắp sườn đồi, leo dốc và ngắm cảnh.
-                    </p>
-                  </div>
+              {tutorialStep === 'move' && (
+                <div className="mt-1 w-full h-2 rounded-full bg-[#FFE4EE] border border-[#593A47] overflow-hidden">
+                  <div
+                    style={{ width: `${tutorialMovePct}%` }}
+                    className="h-full bg-[#22C55E] transition-all duration-150"
+                  />
                 </div>
               )}
-
-              <div className="p-3 rounded-2xl bg-[#EDF7ED] border-2 border-[#593A47]/30 flex items-start gap-3">
-                <span className="text-xl">💬</span>
-                <div>
-                  <h4 className="text-xs font-black text-[#593A47]">Trò Chuyện Cùng Cư Dân</h4>
-                  <p className="text-[11px] font-semibold text-[#8C6575]">
-                    {isTouchDevice ? (
-                      'Chạm trực tiếp vào ngôi nhà hoặc bước lại gần rồi bấm nút trò chuyện.'
-                    ) : (
-                      <>
-                        Bước lại gần các ngôi nhà và nhấn phím{' '}
-                        <kbd className="px-1 py-0.5 rounded bg-white border border-[#593A47] text-[10px]">Space</kbd> hoặc nút trò chuyện.
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-[#F0F4FF] border-2 border-[#593A47]/30 flex items-start gap-3">
-                <span className="text-xl">🌀</span>
-                <div>
-                  <h4 className="text-xs font-black text-[#593A47]">Cổng Dịch Chuyển &amp; Đổi Bản Đồ</h4>
-                  <p className="text-[11px] font-semibold text-[#8C6575]">
-                    Bước vào vòng tròn lấp lánh hoặc chọn nhanh 4 khu phố ở thanh điều hướng phía dưới.
-                  </p>
-                </div>
-              </div>
             </div>
-
-            {/* Nút Bắt Đầu Dạo Chơi */}
             <button
               type="button"
-              onClick={handleCloseGuideModal}
-              className="kawaii-btn w-full py-3 rounded-2xl bg-[#FFE066] hover:bg-[#FFD166] border-3 border-[#593A47] text-sm sm:text-base font-black text-[#593A47] shadow-[0_5px_0_#593A47] active:translate-y-1"
+              onClick={finishTutorial}
+              className="px-2 py-1 rounded-lg bg-[#FFE4EE] hover:bg-[#FFC9DC] border border-[#593A47] text-[10px] font-black text-[#593A47] shrink-0 cursor-pointer"
             >
-              Bắt Đầu Dạo Chơi Ngay ✨
+              Bỏ qua
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import CharacterAvatar from './CharacterAvatar';
 import { getMiniGameByNpcId } from '../config/minigamesConfig';
 import { getDailyPlayInfo, isMiniGameUnlocked } from '../utils/miniGameEconomy';
+import { createSpaLinkHandler } from '../utils/spaNav';
 
 export default function ComicSpeechModal({
   character,
@@ -32,7 +33,7 @@ export default function ComicSpeechModal({
       }}
       className="fixed inset-0 z-[950] bg-[#593A47]/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      {/* COMIC BOOK STYLE DIALOG BOX */}
+      {/* COMIC BOOK STYLE DIALOG BOX (overflow-visible trên PC để không cắt badge/nút X vượt mép) */}
       <div className="comic-speech-box w-full max-w-2xl p-6 sm:p-7 relative pop-in">
         {/* Nhãn Comic vát nghiêng trên góc trái */}
         <div
@@ -54,14 +55,14 @@ export default function ComicSpeechModal({
 
         <div className="comic-body-row flex flex-col sm:flex-row items-center gap-5 mt-2">
           {/* Khung Avatar Nhân Vật kiểu Truyện Tranh */}
-          <div className="relative shrink-0">
+          <div className="comic-avatar-col relative shrink-0 flex flex-col items-center">
             <div
               style={{ backgroundColor: character.badgeBg }}
               className="comic-avatar-box w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-[3.5px] border-[#593A47] shadow-[0_6px_0_#593A47] flex items-center justify-center p-2 relative overflow-visible"
             >
               <CharacterAvatar id={character.id} className="w-24 h-24 sm:w-28 sm:h-28" />
             </div>
-            <span className="absolute -bottom-2.5 inset-x-2 text-center px-2 py-0.5 rounded-full bg-[#FFE066] border-2 border-[#593A47] text-[10px] font-extrabold text-[#593A47]">
+            <span className="comic-house-pill absolute -bottom-2.5 inset-x-2 text-center px-2 py-0.5 rounded-full bg-[#FFE066] border-2 border-[#593A47] text-[10px] font-extrabold text-[#593A47]">
               {character.houseName}
             </span>
           </div>
@@ -120,8 +121,8 @@ export default function ComicSpeechModal({
                         : '🌙 Thắp Đèn Bầu Trời Đêm'
                       : character.id === 'spark'
                       ? isMusicPlaying
-                        ? '🔇 Tắt Đài Nhạc Lofi'
-                        : '🎧 Bật Đài Nhạc Lofi'
+                        ? '📻 Đổi 5 Kênh Nhạc (Đang phát)'
+                        : '📻 Mở Đài 5 Kênh Nhạc Chill'
                       : character.skillActionLabel}
                   </span>
                 </button>
@@ -134,6 +135,7 @@ export default function ComicSpeechModal({
                   return (
                     <a
                       href={`/minigame/${npcGame.id}`}
+                      onClick={createSpaLinkHandler(`/minigame/${npcGame.id}`)}
                       className="kawaii-btn bg-[#FFE066] hover:bg-[#FFD166] text-[#593A47] font-extrabold text-sm sm:text-base px-4 py-2 inline-flex items-center gap-1.5"
                     >
                       <span>{unlocked ? '🎮' : '🔒'}</span>

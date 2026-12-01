@@ -45,17 +45,18 @@ export default function SkillModals({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[950] bg-[#593A47]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[950] bg-[#593A47]/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
     >
       <div
         className={`kawaii-card w-full ${
           isWishModal ? 'max-w-2xl text-left' : 'max-w-md text-center'
-        } p-6 sm:p-7 bg-[#FFFDF9] relative pop-in my-auto`}
+        } max-h-[92dvh] overflow-y-auto overflow-x-hidden p-5 sm:p-6 bg-[#FFFDF9] relative pop-in my-auto`}
       >
         <button
           type="button"
           onClick={onClose}
-          className="kawaii-btn w-9 h-9 bg-[#FFE4EE] text-[#593A47] font-extrabold text-base flex items-center justify-center absolute -top-3.5 -right-3"
+          aria-label="Đóng"
+          className="kawaii-btn w-9 h-9 bg-[#FFE4EE] hover:bg-[#FFC9DC] text-[#593A47] font-extrabold text-base flex items-center justify-center absolute top-2.5 right-2.5 z-20 cursor-pointer"
         >
           ✕
         </button>

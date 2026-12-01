@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense, lazy } from 'react';
 import {
   GOOGLE_SHEET_SCRIPT_URL,
   TOTAL_INITIAL_STARS,
@@ -20,14 +20,16 @@ import CharacterAvatar from './components/CharacterAvatar';
 import TownStreetScene from './components/TownStreetScene';
 import ComicSpeechModal from './components/ComicSpeechModal';
 import OnboardingModals from './components/OnboardingModals';
-import UserHouseModal from './components/UserHouseModal';
-import SkillModals from './components/SkillModals';
-import ExtendedSkillModals from './components/ExtendedSkillModals';
-import DailyComicModal from './components/DailyComicModal';
-import CelebrationShareModal from './components/CelebrationShareModal';
-import HistorySidebar from './components/HistorySidebar';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
-import { townAudio } from './utils/audioEngine';
+
+// Code-splitting các modal nặng (chỉ tải khi người chơi mở) để giảm kích thước bundle tải đầu
+const UserHouseModal = lazy(() => import('./components/UserHouseModal'));
+const SkillModals = lazy(() => import('./components/SkillModals'));
+const ExtendedSkillModals = lazy(() => import('./components/ExtendedSkillModals'));
+const DailyComicModal = lazy(() => import('./components/DailyComicModal'));
+const CelebrationShareModal = lazy(() => import('./components/CelebrationShareModal'));
+const HistorySidebar = lazy(() => import('./components/HistorySidebar'));
+import { townAudio, getTownBgmTrackById, getSavedTownBgmTrackId } from './utils/audioEngine';
 import {
   ALL_BADGES,
   getLevelInfoFromBadgeCount,
@@ -105,6 +107,7 @@ export default function App() {
     return 'night';
   }, [nowMs, timeMode, isNightMode]);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [activeBgmTrackId, setActiveBgmTrackId] = useState(() => getSavedTownBgmTrackId());
   const [activeAmbientSound, setActiveAmbientSound] = useState(null);
   const [sleepTimerMinutes, setSleepTimerMinutes] = useState(15);
   const [activeSkillPanel, setActiveSkillPanel] = useState(null); // null | 'weather' | 'breathe' | 'quest' | 'wish'
@@ -296,21 +299,24 @@ export default function App() {
       (b) => !prevUnlockedIdsRef.current.has(b.id)
     );
     if (newlyUnlocked.length > 0) {
+      const isBulkSync = newlyUnlocked.length > 3;
       newlyUnlocked.forEach((b) => {
         prevUnlockedIdsRef.current.add(b.id);
-        enqueueCelebration({
-          type: 'badge',
-          icon: b.tierEmoji,
-          badgeImage: b.image,
-          badgeTierKey: b.tierKey,
-          badgeTitleName: b.titleName,
-          badgeBg: b.tierBg,
-          badgeBorder: b.tierBorder,
-          subtitle: `🏅 Huy Hiệu Bậc ${b.tierName} Mới!`,
-          title: b.name,
-          description: `${b.desc} — Đã đạt ${residentStats.unlockedBadges.length}/${ALL_BADGES.length} huy hiệu!`,
-          shareText: `🏅 Mình vừa mở khóa huy hiệu "${b.name}" (${b.tierEmoji} ${b.titleName}) tại Thị Trấn Sao Bông!`,
-        });
+        if (!isBulkSync) {
+          enqueueCelebration({
+            type: 'badge',
+            icon: b.tierEmoji,
+            badgeImage: b.image,
+            badgeTierKey: b.tierKey,
+            badgeTitleName: b.titleName,
+            badgeBg: b.tierBg,
+            badgeBorder: b.tierBorder,
+            subtitle: `🏅 Huy Hiệu Bậc ${b.tierName} Mới!`,
+            title: b.name,
+            description: `${b.desc} — Đã đạt ${residentStats.unlockedBadges.length}/${ALL_BADGES.length} huy hiệu!`,
+            shareText: `🏅 Mình vừa mở khóa huy hiệu "${b.name}" (${b.tierEmoji} ${b.titleName}) tại Thị Trấn Sao Bông!`,
+          });
+        }
       });
       SafeStorage.setItem(
         'TTSB_SEEN_BADGES_V1',
@@ -416,13 +422,26 @@ export default function App() {
     if (isMusicPlaying) {
       townAudio.stopLofi();
       setIsMusicPlaying(false);
-      showToast('🔇 Đã tắt đài nhạc Lofi của Anh Tia Chớp.');
+      showToast('🔇 Đã tắt đài nhạc nền của Anh Tia Chớp.');
       return;
     }
-    const started = townAudio.startLofi();
+    const track = getTownBgmTrackById(activeBgmTrackId);
+    const started = townAudio.startLofi(track.id);
     if (started) {
       setIsMusicPlaying(true);
-      showToast('🎧 Đang phát giai điệu Lofi Sao Bông êm dịu!');
+      showToast(`🎧 Đang phát: ${track.icon} ${track.name}!`);
+    } else {
+      showToast('⚠️ Trình duyệt của bạn đang chặn phát âm thanh.');
+    }
+  };
+
+  const handleSelectBgmTrack = (trackId) => {
+    const track = getTownBgmTrackById(trackId);
+    setActiveBgmTrackId(track.id);
+    const started = townAudio.startLofi(track.id);
+    if (started) {
+      setIsMusicPlaying(true);
+      showToast(`📻 Đã đổi sang kênh: ${track.icon} ${track.name}!`);
     } else {
       showToast('⚠️ Trình duyệt của bạn đang chặn phát âm thanh.');
     }
@@ -562,7 +581,7 @@ export default function App() {
         [questId]: { ...prev.quests[questId], status: 'active' },
       },
     }));
-    showToast(`📜 Đã nhận "${q.title}"! Chạm icon 📜 góc trên trái để xem gợi ý vị trí trên các map.`);
+    showToast(`📜 Đã nhận "${q.title}"! Chạm icon 📜 góc trên phải để xem gợi ý vị trí trên các map.`);
   };
 
   const handleCollectQuestTarget = (questId, targetId) => {
@@ -929,7 +948,7 @@ export default function App() {
       return;
     }
     if (charId === 'spark') {
-      toggleMusicBox();
+      setActiveExtendedSkill('spark');
       triggerDailyQuestProgress('spark');
       return;
     }
@@ -1533,15 +1552,19 @@ export default function App() {
         </main>
 
         {/* RIGHT SLIDE-IN SIDEBAR: TODAY'S OPENED STAR CARDS */}
-        <HistorySidebar
-          isOpen={isSidebarOpen}
-          historyList={historyList}
-          onClose={() => setIsSidebarOpen(false)}
-          onSelectHistoryItem={(item) => {
-            setActiveLetter(item);
-            setModalStep('letter');
-          }}
-        />
+        {isSidebarOpen && (
+          <Suspense fallback={null}>
+            <HistorySidebar
+              isOpen={isSidebarOpen}
+              historyList={historyList}
+              onClose={() => setIsSidebarOpen(false)}
+              onSelectHistoryItem={(item) => {
+                setActiveLetter(item);
+                setModalStep('letter');
+              }}
+            />
+          </Suspense>
+        )}
 
         {/* CHUỖI 3 MODAL MỞ ĐẦU (CHỌN CẢM XÚC -> HỘP SAO -> BỨC THƯ NGÔI SAO HY VỌNG) */}
         <OnboardingModals
@@ -1574,8 +1597,10 @@ export default function App() {
         />
 
         {/* MODAL NGÔI NHÀ CỦA USER & THẺ CƯ DÂN (BÁC MÂY XỐP QUẢN LÝ) */}
-        <UserHouseModal
-          isOpen={isResidentModalOpen}
+        {isResidentModalOpen && (
+          <Suspense fallback={null}>
+            <UserHouseModal
+              isOpen={isResidentModalOpen}
           resident={resident}
           residentStats={residentStats}
           residentTab={residentTab}
@@ -1629,11 +1654,15 @@ export default function App() {
             }
           }}
           onClose={() => setIsResidentModalOpen(false)}
-        />
+            />
+          </Suspense>
+        )}
 
         {/* MODAL KỸ NĂNG ĐẶC BIỆT (GỬI THƯ BẦU TRỜI CỦA BÉ SAO BĂNG, DỰ BÁO THỜI TIẾT, HÍT THỞ 60S, BÁNH NẮNG) */}
-        <SkillModals
-          activeSkillPanel={activeSkillPanel}
+        {activeSkillPanel && (
+          <Suspense fallback={null}>
+            <SkillModals
+              activeSkillPanel={activeSkillPanel}
           remainingStarsCount={remainingStarsCount}
           approvedWishCount={(appState.sheetWishes || []).filter((w) => w.approved).length}
           breathePhase={breathePhase}
@@ -1654,23 +1683,35 @@ export default function App() {
           setWishError={setWishError}
           onWishSubmit={handleWishSubmit}
           onClose={() => setActiveSkillPanel(null)}
-        />
+            />
+          </Suspense>
+        )}
 
         {/* MODAL KỸ NĂNG MỞ RỘNG CHO 12 CƯ DÂN (SỐ 09 – SỐ 20) */}
-        <ExtendedSkillModals
-          activePanel={activeExtendedSkill}
-          activeAmbientSound={activeAmbientSound}
+        {activeExtendedSkill && (
+          <Suspense fallback={null}>
+            <ExtendedSkillModals
+              activePanel={activeExtendedSkill}
+              isMusicPlaying={isMusicPlaying}
+              activeBgmTrackId={activeBgmTrackId}
+              onSelectBgmTrack={handleSelectBgmTrack}
+              onToggleMusic={toggleMusicBox}
+              activeAmbientSound={activeAmbientSound}
           sleepTimerMinutes={sleepTimerMinutes}
           onStartAmbient={handleStartAmbient}
           onStopAmbient={handleStopAmbient}
           onRewardHearts={handleRewardHearts}
           onShowToast={showToast}
           onClose={() => setActiveExtendedSkill(null)}
-        />
+            />
+          </Suspense>
+        )}
 
         {/* MODAL TỦ TRUYỆN & TRUYỆN TRANH MỖI NGÀY (MỞ TỪ ICON SÁCH TRÊN TOP MENU) */}
-        <DailyComicModal
-          isOpen={isComicModalOpen}
+        {isComicModalOpen && (
+          <Suspense fallback={null}>
+            <DailyComicModal
+              isOpen={isComicModalOpen}
           playerLevel={residentStats.levelInfo.level}
           residentName={resident.nickname || 'Cư dân Sao Bông'}
           collectedComics={collectedComics}
@@ -1695,14 +1736,20 @@ export default function App() {
           }}
           onShowToast={showToast}
           onClose={() => setIsComicModalOpen(false)}
-        />
+            />
+          </Suspense>
+        )}
 
         {/* MODAL CHÚC MỪNG & CHIA SẺ MẠNG XÃ HỘI (HUY HIỆU / LEVEL UP / ĐỌC XONG TRUYỆN) */}
-        <CelebrationShareModal
-          event={celebrationQueue[0] || null}
-          onShowToast={showToast}
-          onClose={() => setCelebrationQueue((prev) => prev.slice(1))}
-        />
+        {celebrationQueue[0] && (
+          <Suspense fallback={null}>
+            <CelebrationShareModal
+              event={celebrationQueue[0] || null}
+              onShowToast={showToast}
+              onClose={() => setCelebrationQueue((prev) => prev.slice(1))}
+            />
+          </Suspense>
+        )}
 
         {/* BANNER GỢI Ý CÀI ĐẶT PWA LÊN MÀN HÌNH CHÍNH */}
         <PwaInstallPrompt
@@ -1721,7 +1768,7 @@ export default function App() {
 
         {/* TOAST BANNER (Trên mobile hiện phía trên để không đè dock & hộp thoại ở đáy) */}
         {toastMsg && (
-          <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm sm:w-auto sm:top-auto sm:left-auto sm:translate-x-0 sm:bottom-5 sm:right-5 z-[9995] bg-[#FFF3B0] border-[3px] border-[#593A47] rounded-2xl px-4 py-2.5 sm:py-3 shadow-[0_6px_0_#593A47] font-extrabold text-xs sm:text-base text-[#593A47] text-center sm:text-left pointer-events-none pop-in">
+          <div className="app-toast-banner fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm sm:w-auto sm:top-auto sm:left-auto sm:translate-x-0 sm:bottom-5 sm:right-5 z-[9995] bg-[#FFF3B0] border-[3px] border-[#593A47] rounded-2xl px-4 py-2.5 sm:py-3 shadow-[0_6px_0_#593A47] font-extrabold text-xs sm:text-base text-[#593A47] text-center sm:text-left pointer-events-none pop-in">
             {toastMsg}
           </div>
         )}

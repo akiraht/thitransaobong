@@ -180,10 +180,24 @@ export function getMiniGameByNpcId(npcId) {
   return MINIGAMES_LIST.find((g) => g.npcId === npcId) || null;
 }
 
+let miniGameFreePlayActive = false;
+
+export function setMiniGameFreePlayMode(enabled) {
+  miniGameFreePlayActive = Boolean(enabled);
+}
+
+export function isMiniGameFreePlayMode() {
+  return miniGameFreePlayActive;
+}
+
 /**
  * Lưu phần thưởng mini-game để khi quay lại Thị Trấn chính sẽ tự động cộng Tim/Sao & bắn thông báo.
+ * Ở chế độ Chơi Tự Do (miniGameFreePlayActive = true), chỉ tính điểm khoe thành tích, KHÔNG cộng Sao/Tim thưởng.
  */
 export function queueMiniGameReward({ gameId, gameTitle, hearts = 2, stars = 20 }) {
+  if (miniGameFreePlayActive) {
+    return;
+  }
   const starAmount = Number(stars) || 0;
   if (starAmount > 0) {
     addStars(starAmount);

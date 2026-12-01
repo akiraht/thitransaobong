@@ -235,49 +235,45 @@ export default function PuzzleMiniGame() {
       game={game}
       result={result}
       onRestart={() => resetGame(levelIdx, picIdx)}
-      maxWidthClass="max-w-5xl"
+      themeBg="bg-gradient-to-br from-[#DDD6FE] via-[#EFE5FF] to-[#FFE4EE]"
       statusBadge={
-        <span className="px-2.5 py-1 rounded-full bg-[#EFE5FF] border-2 border-[#593A47] text-[11px] font-black">
-          🧩 {solvedCount}/{total} khớp
+        <span className="px-2.5 py-1 rounded-full bg-white/90 border-2 border-[#593A47] shadow-[0_2.5px_0_#593A47] text-[10px] sm:text-xs font-black">
+          🧩 {solvedCount}/{total}
         </span>
       }
     >
-      <div className="w-full space-y-3">
-        {/* Thanh chọn cấp độ + chọn tranh + công cụ hỗ trợ */}
-        <div className="p-3 rounded-2xl bg-white border-[2.5px] border-[#593A47] shadow-[0_4px_0_#593A47] flex flex-wrap items-center justify-between gap-2.5">
-          {/* 3 cấp độ phần thưởng tăng dần */}
-          <div className="flex flex-wrap items-center gap-1.5">
+      <div className="w-full h-full pt-12 sm:pt-16 pb-2.5 px-3 sm:px-6 flex flex-col gap-2">
+        {/* Thanh công cụ nổi 1 dòng siêu gọn cuộn ngang (PC & Mobile) */}
+        <div className="shrink-0 flex items-center justify-between gap-2 overflow-x-auto py-0.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {LEVELS.map((lv, i) => (
               <button
                 key={lv.id}
                 type="button"
                 onClick={() => resetGame(i, picIdx)}
                 style={i === levelIdx ? { backgroundColor: lv.badgeBg } : undefined}
-                className={`px-2.5 py-1 rounded-xl border-2 text-xs font-black cursor-pointer transition flex items-center gap-1.5 ${
+                className={`px-2.5 py-1 rounded-full border-2 text-[10px] sm:text-xs font-black cursor-pointer transition flex items-center gap-1 whitespace-nowrap ${
                   i === levelIdx
                     ? 'border-[#593A47] text-[#593A47] shadow-[0_2px_0_#593A47]'
-                    : 'bg-[#FFFDF9] border-[#D8C7B5] text-[#7D5867] hover:border-[#593A47]'
+                    : 'bg-white/85 border-[#D8C7B5] text-[#7D5867] hover:border-[#593A47]'
                 }`}
               >
                 <span>{lv.label}</span>
-                <span className="text-[10px] font-extrabold text-[#16805D]">
-                  💖{lv.rewardHearts} ⭐{lv.rewardStars}
-                </span>
+                <span className="text-[9.5px] font-extrabold text-[#16805D]">⭐{lv.rewardStars}</span>
               </button>
             ))}
           </div>
 
-          {/* Chọn tranh & nút gợi ý */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             {PUZZLE_IMAGES.map((img, i) => (
               <button
                 key={img.id}
                 type="button"
                 onClick={() => resetGame(levelIdx, i)}
-                className={`px-2.5 py-1 rounded-full border-2 text-[11px] font-black cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full border-2 text-[10px] sm:text-xs font-black cursor-pointer whitespace-nowrap ${
                   i === picIdx
-                    ? 'bg-[#FFE066] border-[#593A47] text-[#593A47]'
-                    : 'bg-[#FFFDF9] border-[#D8C7B5] text-[#7D5867]'
+                    ? 'bg-[#FFE066] border-[#593A47] text-[#593A47] shadow-[0_2px_0_#593A47]'
+                    : 'bg-white/85 border-[#D8C7B5] text-[#7D5867]'
                 }`}
               >
                 {img.name}
@@ -286,17 +282,17 @@ export default function PuzzleMiniGame() {
             <button
               type="button"
               onClick={() => setShowGhost((v) => !v)}
-              className={`px-2.5 py-1 rounded-full border-2 text-[11px] font-black cursor-pointer ${
-                showGhost ? 'bg-[#FFE4EE] border-[#593A47] text-[#593A47]' : 'bg-white border-[#D8C7B5] text-[#7D5867]'
+              className={`px-2.5 py-1 rounded-full border-2 text-[10px] sm:text-xs font-black cursor-pointer whitespace-nowrap ${
+                showGhost ? 'bg-[#FFE4EE] border-[#593A47] text-[#593A47]' : 'bg-white/85 border-[#D8C7B5] text-[#7D5867]'
               }`}
             >
-              {showGhost ? '👁️ Nền mờ: Bật' : '🙈 Nền mờ: Tắt'}
+              {showGhost ? '👁️ Nền mờ' : '🙈 Ẩn nền'}
             </button>
             <button
               type="button"
               onClick={() => setShowNumbers((v) => !v)}
-              className={`px-2.5 py-1 rounded-full border-2 text-[11px] font-black cursor-pointer ${
-                showNumbers ? 'bg-[#E8F6FF] border-[#593A47] text-[#593A47]' : 'bg-white border-[#D8C7B5] text-[#7D5867]'
+              className={`px-2.5 py-1 rounded-full border-2 text-[10px] sm:text-xs font-black cursor-pointer whitespace-nowrap ${
+                showNumbers ? 'bg-[#E8F6FF] border-[#593A47] text-[#593A47]' : 'bg-white/85 border-[#D8C7B5] text-[#7D5867]'
               }`}
             >
               🔢 Số ô
@@ -304,24 +300,25 @@ export default function PuzzleMiniGame() {
           </div>
         </div>
 
-        {/* Khu vực chính: Khung ghép tranh (trái) + Khay mảnh ghép (phải) — 2 cột từ Mobile Ngang & iPad */}
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-3 sm:gap-4 items-start">
+        {/* Khu vực chính Full-Height 2 cột: Khung ghép tranh (trái) + Khay mảnh ghép (phải) */}
+        <div className="flex-1 min-h-0 grid grid-cols-2 gap-3 sm:gap-5 items-stretch">
           {/* Khung ghép tranh N x N */}
-          <div className="p-3 rounded-3xl bg-[#FFFDF9] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47]">
-            <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-xs font-black text-[#593A47]">
-                🖼️ Khung Tranh: {currentPic.name} ({size}×{size})
+          <div className="p-2 sm:p-3.5 rounded-3xl bg-white/85 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col items-center justify-center min-h-0">
+            <div className="w-full flex items-center justify-between mb-1.5 px-1 shrink-0">
+              <span className="text-[11px] sm:text-xs font-black text-[#593A47] truncate">
+                🖼️ {currentPic.name} ({size}×{size})
               </span>
-              <span className="text-[11px] font-extrabold text-[#7D5867]">
+              <span className="text-[10px] sm:text-[11px] font-extrabold text-[#7D5867]">
                 Lượt đặt: {moves}
               </span>
             </div>
 
-            <div
-              ref={boardRef}
-              style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
-              className="relative grid aspect-square w-full max-w-[520px] mx-auto rounded-2xl overflow-hidden border-[2.5px] border-[#593A47] bg-[#FFF5FA]"
-            >
+            <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+              <div
+                ref={boardRef}
+                style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+                className="relative grid aspect-square h-full max-h-[520px] max-w-full rounded-2xl overflow-hidden border-[2.5px] border-[#593A47] bg-[#FFF5FA]"
+              >
               {/* Ảnh mẫu mờ làm nền hỗ trợ canh mảnh */}
               {showGhost && (
                 <img
@@ -387,13 +384,14 @@ export default function PuzzleMiniGame() {
                 );
               })}
             </div>
+            </div>
           </div>
 
           {/* Khay mảnh ghép chưa đặt */}
-          <div className="p-3 rounded-3xl bg-white border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] space-y-2.5">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-black text-[#593A47]">
-                🧺 Khay Mảnh Ghép ({tray.length} mảnh còn lại)
+          <div className="p-2.5 sm:p-3.5 rounded-3xl bg-white/85 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div className="flex items-center justify-between px-1 shrink-0">
+              <span className="text-[11px] sm:text-xs font-black text-[#593A47]">
+                🧺 Khay Mảnh Ghép ({tray.length})
               </span>
               <span className="text-[10px] font-bold text-[#D9386A]">
                 Kéo thả vào khung!
@@ -401,12 +399,13 @@ export default function PuzzleMiniGame() {
             </div>
 
             {tray.length === 0 ? (
-              <div className="py-10 text-center text-xs font-extrabold text-[#7D5867] bg-[#FFF9FC] rounded-2xl border-2 border-dashed border-[#E5D3DC]">
+              <div className="flex-1 flex items-center justify-center p-4 text-center text-xs font-extrabold text-[#7D5867] bg-[#FFF9FC] rounded-2xl border-2 border-dashed border-[#E5D3DC]">
                 {solvedCount === total
                   ? '🎉 Tuyệt vời! Toàn bộ mảnh đã khớp hoàn hảo!'
                   : '✨ Đã đặt hết mảnh lên khung — hãy kéo đổi các mảnh có viền hồng về đúng vị trí nhé!'}
               </div>
             ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
               <div
                 className={`grid gap-2 max-h-[340px] lg:max-h-[480px] overflow-y-auto p-1.5 rounded-2xl bg-[#FFF9FC] border-2 border-[#E5D3DC] ${
                   size === 3 ? 'grid-cols-3' : size === 5 ? 'grid-cols-5' : 'grid-cols-6 sm:grid-cols-7 lg:grid-cols-5'
@@ -435,11 +434,8 @@ export default function PuzzleMiniGame() {
                   );
                 })}
               </div>
+              </div>
             )}
-
-            <p className="text-[11px] font-bold text-[#7D5867] leading-snug px-1">
-              💡 <strong>Mẹo:</strong> Nhấn giữ và kéo mảnh ghép từ khay thả vào đúng ô trên khung (hoặc chạm chọn mảnh rồi chạm vào ô). Mảnh đặt đúng vị trí sẽ tự động khóa cứng!
-            </p>
           </div>
         </div>
       </div>

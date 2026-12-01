@@ -61,6 +61,8 @@ export const TOWN_MAPS_CONFIG = {
         x: 662,
         y: 405,
         scale: 0.78,
+        // Tùy chọn chỉnh riêng cho SP Mobile ngang (height <= 540px); bỏ qua sẽ tự dùng tọa độ PC ở trên:
+        // sp: { xPct: 34.5, yPct: 37.5, scale: 0.78 },
         doorTriggerRadiusPx: 95,
         collisionW: 9.0,
         collisionH: 8.5,
@@ -71,11 +73,12 @@ export const TOWN_MAPS_CONFIG = {
         houseNumber: '03',
         residentName: 'Bác Mây Xốp',
         houseName: 'Tòa Thị Chính Mây Xốp',
-        xPct: 61.5,
-        yPct: 36.2,
-        x: 1181,
-        y: 391,
+        xPct: 60.4,
+        yPct: 35.5,
+        x: 1160,
+        y: 383,
         scale: 0.78,
+        signSide: 'bottom',
         doorTriggerRadiusPx: 105,
         collisionW: 8.5,
         collisionH: 9.5,
@@ -87,9 +90,9 @@ export const TOWN_MAPS_CONFIG = {
         residentName: 'Bé Sao Bông',
         houseName: 'Đài Sao Hy Vọng',
         xPct: 24.5,
-        yPct: 50.0,
+        yPct: 47.5,
         x: 470,
-        y: 540,
+        y: 513,
         scale: 0.86,
         doorTriggerRadiusPx: 112,
         collisionW: 8.0,
@@ -117,9 +120,9 @@ export const TOWN_MAPS_CONFIG = {
         residentName: 'Cô Nắng Mai',
         houseName: 'Tiệm Bánh Bình Minh',
         xPct: 28.0,
-        yPct: 64.5,
+        yPct: 66.5,
         x: 538,
-        y: 697,
+        y: 718,
         scale: 0.98,
         doorTriggerRadiusPx: 118,
         collisionW: 8.5,
@@ -136,6 +139,7 @@ export const TOWN_MAPS_CONFIG = {
         x: 822,
         y: 783,
         scale: 1.04,
+        signSide: 'right',
         doorTriggerRadiusPx: 125,
         collisionW: 8.2,
         collisionH: 9.5,
@@ -173,12 +177,12 @@ export const TOWN_MAPS_CONFIG = {
         icon: '🌈',
         arrow: '⬇️',
         targetMapId: 'map_weather_lane',
-        targetSpawnXPct: 44.0,
-        targetSpawnYPct: 48.0,
-        xPct: 33.5,
-        yPct: 95.0,
-        x: 643,
-        y: 1026,
+        targetSpawnXPct: 58.0,
+        targetSpawnYPct: 42.0,
+        xPct: 38.5,
+        yPct: 90.0,
+        x: 739,
+        y: 972,
         triggerRadiusPx: 75,
       },
       {
@@ -253,7 +257,7 @@ export const TOWN_MAPS_CONFIG = {
         plotId: 'astro_plot_01',
         residentId: 'north_star',
         houseNumber: '16',
-        residentName: 'Bà Sao Bắc Đẩu',
+        residentName: 'Ông Sao Bắc Đẩu',
         houseName: 'Ngọn Hải Đăng Bắc Đẩu',
         xPct: 36.2,
         yPct: 40.5,
@@ -301,9 +305,9 @@ export const TOWN_MAPS_CONFIG = {
         residentName: 'Bác Sao Thổ',
         houseName: 'Thư Viện Vành Đai',
         xPct: 31.0,
-        yPct: 82.5,
+        yPct: 85.5,
         x: 595,
-        y: 891,
+        y: 923,
         scale: 1.12,
         doorTriggerRadiusPx: 130,
         collisionW: 8.5,
@@ -313,11 +317,11 @@ export const TOWN_MAPS_CONFIG = {
         plotId: 'astro_plot_05',
         residentId: 'aurora',
         houseNumber: '12',
-        residentName: 'Chị Cực Quang',
+        residentName: 'Bà Cực Quang',
         houseName: 'Rạp Chiếu Bóng Cực Quang',
-        xPct: 89.2,
+        xPct: 86.2,
         yPct: 60.2,
-        x: 1713,
+        x: 1655,
         y: 650,
         scale: 0.96,
         doorTriggerRadiusPx: 118,
@@ -359,9 +363,9 @@ export const TOWN_MAPS_CONFIG = {
         targetMapId: 'map_hope_hill',
         targetSpawnXPct: 65.0,
         targetSpawnYPct: 72.0,
-        xPct: 80.5,
+        xPct: 78.2,
         yPct: 52.5,
-        x: 1546,
+        x: 1501,
         y: 567,
         triggerRadiusPx: 55,
       },
@@ -374,9 +378,9 @@ export const TOWN_MAPS_CONFIG = {
         targetSpawnXPct: 49.5,
         targetSpawnYPct: 50.5,
         xPct: 49.0,
-        yPct: 95.0,
+        yPct: 84.0,
         x: 941,
-        y: 1026,
+        y: 907,
         triggerRadiusPx: 55,
       },
     ],
@@ -394,7 +398,7 @@ export const TOWN_MAPS_CONFIG = {
     imageFileName: 'map_03_weather_lane.webp',
     baseWidth: 1920,
     baseHeight: 1080,
-    defaultSpawn: { xPct: 46.5, yPct: 56.0, x: 893, y: 605 },
+    defaultSpawn: { xPct: 58.0, yPct: 42.0, x: 1114, y: 454 },
     ambientTheme: 'four_seasons_breeze',
     skyHorizonPoints: [
       { x: 0.0, y: 36.0 },
@@ -427,11 +431,12 @@ export const TOWN_MAPS_CONFIG = {
         houseNumber: '09',
         residentName: 'Bé Sương Mai',
         houseName: 'Nhà Kính Sương Sớm',
-        xPct: 11.5,
-        yPct: 41.8,
-        x: 221,
-        y: 451,
+        xPct: 13.6,
+        yPct: 43.8,
+        x: 261,
+        y: 473,
         scale: 0.82,
+        signSide: 'right',
         doorTriggerRadiusPx: 112,
         collisionW: 8.0,
         collisionH: 9.5,
@@ -440,7 +445,7 @@ export const TOWN_MAPS_CONFIG = {
         plotId: 'weather_plot_02',
         residentId: 'breeze',
         houseNumber: '10',
-        residentName: 'Anh Gió Nhẹ',
+        residentName: 'Chú Gió Mát',
         houseName: 'Cối Xay Gió Bồ Công Anh',
         xPct: 39.2,
         yPct: 42.2,
@@ -485,7 +490,7 @@ export const TOWN_MAPS_CONFIG = {
         plotId: 'weather_plot_05',
         residentId: 'sunset',
         houseNumber: '15',
-        residentName: 'Chú Hoàng Hôn',
+        residentName: 'Chị Hoàng Hôn',
         houseName: 'Quán Cà Phê Ráng Chiều',
         xPct: 70.0,
         yPct: 72.2,
@@ -517,9 +522,9 @@ export const TOWN_MAPS_CONFIG = {
         targetMapId: 'map_hope_hill',
         targetSpawnXPct: 40.0,
         targetSpawnYPct: 80.0,
-        xPct: 47.8,
+        xPct: 50.0,
         yPct: 38.0,
-        x: 918,
+        x: 960,
         y: 410,
         triggerRadiusPx: 75,
       },
@@ -532,9 +537,9 @@ export const TOWN_MAPS_CONFIG = {
         targetSpawnXPct: 23.0,
         targetSpawnYPct: 35.0,
         xPct: 74.0,
-        yPct: 91.0,
+        yPct: 81.0,
         x: 1421,
-        y: 983,
+        y: 875,
         triggerRadiusPx: 75,
       },
     ],
@@ -587,9 +592,9 @@ export const TOWN_MAPS_CONFIG = {
         residentName: 'Tí Lốc Xoáy',
         houseName: 'Căn Chòi Gió Xoáy',
         xPct: 54.0,
-        yPct: 33.5,
+        yPct: 36.8,
         x: 1037,
-        y: 362,
+        y: 397,
         scale: 0.82,
         doorTriggerRadiusPx: 112,
         collisionW: 8.0,
@@ -663,10 +668,10 @@ export const TOWN_MAPS_CONFIG = {
         targetMapId: 'map_weather_lane',
         targetSpawnXPct: 68.0,
         targetSpawnYPct: 75.0,
-        xPct: 10.5,
-        yPct: 20.0,
-        x: 202,
-        y: 216,
+        xPct: 18.5,
+        yPct: 22.5,
+        x: 355,
+        y: 243,
         triggerRadiusPx: 75,
       },
       {
@@ -693,22 +698,38 @@ export const TOWN_MAPS_CONFIG = {
 export const TOWN_MAPS_LIST = Object.values(TOWN_MAPS_CONFIG);
 
 /**
- * Helper lấy hộp va chạm theo tọa độ % từ TOWN_MAPS_CONFIG
+ * Helper chuẩn hóa tọa độ & scale theo màn hình PC hoặc SP Mobile Ngang (`isMobileSp`)
+ * - Nếu item có khai báo `sp: { xPct, yPct, scale }` (hoặc `{ x, y, scale }` cho Shop) sẽ ưu tiên dùng trên SP.
+ * - Nếu không khai báo `sp` sẽ tự động dùng tọa độ PC mặc định.
  */
-export function getMapObstaclesFromConfig(mapId = 'map_hope_hill') {
+export function resolvePlotForViewport(item, isMobileSp = false) {
+  if (!item) return { xPct: 50, yPct: 50, scale: 1.0 };
+  const sp = isMobileSp && item.sp ? item.sp : null;
+  return {
+    xPct: sp?.xPct ?? sp?.x ?? item.xPct ?? item.x ?? 50,
+    yPct: sp?.yPct ?? sp?.y ?? item.yPct ?? item.y ?? 50,
+    scale: sp?.scale ?? item.scale ?? 1.0,
+  };
+}
+
+/**
+ * Helper lấy hộp va chạm theo tọa độ % từ TOWN_MAPS_CONFIG (hỗ trợ tọa độ riêng SP)
+ */
+export function getMapObstaclesFromConfig(mapId = 'map_hope_hill', isMobileSp = false) {
   const mapConfig = TOWN_MAPS_CONFIG[mapId] || TOWN_MAPS_CONFIG.map_hope_hill;
   return mapConfig.plots.map((plot) => {
-    const scale = plot.scale || 1.0;
+    const resolved = resolvePlotForViewport(plot, isMobileSp);
+    const scale = resolved.scale || 1.0;
     const widthPct = (plot.collisionW || 8.5) * scale;
     const heightPct = (plot.collisionH || 9.5) * scale;
     const halfW = widthPct * 0.45;
     return {
       id: `${plot.plotId}_obstacle`,
       name: plot.houseName || plot.residentName,
-      xMin: Number((plot.xPct - halfW).toFixed(2)),
-      xMax: Number((plot.xPct + halfW).toFixed(2)),
-      yMin: Number((plot.yPct - heightPct * 0.82).toFixed(2)),
-      yMax: Number((plot.yPct + 0.8).toFixed(2)),
+      xMin: Number((resolved.xPct - halfW).toFixed(2)),
+      xMax: Number((resolved.xPct + halfW).toFixed(2)),
+      yMin: Number((resolved.yPct - heightPct * 0.82).toFixed(2)),
+      yMax: Number((resolved.yPct + 0.8).toFixed(2)),
       color: '#EF4444',
       bg: 'rgba(239, 68, 68, 0.35)',
     };
@@ -716,14 +737,15 @@ export function getMapObstaclesFromConfig(mapId = 'map_hope_hill') {
 }
 
 /**
- * Helper lấy vùng kích hoạt trigger từ TOWN_MAPS_CONFIG
+ * Helper lấy vùng kích hoạt trigger từ TOWN_MAPS_CONFIG (hỗ trợ tọa độ riêng SP)
  */
-export function getMapLandmarksFromConfig(mapId = 'map_hope_hill') {
+export function getMapLandmarksFromConfig(mapId = 'map_hope_hill', isMobileSp = false) {
   const mapConfig = TOWN_MAPS_CONFIG[mapId] || TOWN_MAPS_CONFIG.map_hope_hill;
   const list = [];
 
   // Thêm các Ngôi Nhà
   mapConfig.plots.forEach((plot) => {
+    const resolved = resolvePlotForViewport(plot, isMobileSp);
     const origHouse = TOWN_HOUSES_DATA.find(
       (h) => h.id === plot.residentId || h.charId === plot.residentId
     );
@@ -734,8 +756,8 @@ export function getMapLandmarksFromConfig(mapId = 'map_hope_hill') {
       name: plot.residentName,
       signName: plot.houseName,
       houseTitle: `${plot.houseName} • Số ${plot.houseNumber}`,
-      x: plot.xPct,
-      y: Number((plot.yPct + 1.2).toFixed(2)),
+      x: resolved.xPct,
+      y: Number((resolved.yPct + 1.2).toFixed(2)),
       radius: (plot.doorTriggerRadiusPx / 1920) * 100 * 1.05, // quy đổi radius sang %
       speaker: plot.residentName,
       dialogue:
@@ -744,7 +766,7 @@ export function getMapLandmarksFromConfig(mapId = 'map_hope_hill') {
       actionText:
         origHouse?.actionText ||
         (plot.residentId === 'user_house' ? 'Vào Nhà Của Bạn 🏡' : `Trò chuyện với ${plot.residentName} ✨`),
-      scale: plot.scale,
+      scale: resolved.scale,
       icon: origHouse?.icon || (plot.residentId === 'user_house' ? '🏡' : '⭐'),
       badgeBg: origHouse?.badgeBg || '#FFF4BD',
     });

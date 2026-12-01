@@ -116,25 +116,41 @@ export default function MemoryMiniGame() {
       game={game}
       result={result}
       onRestart={handleRestart}
-      maxWidthClass="max-w-xl"
-      statusBadge={
+      themeBg="bg-gradient-to-br from-[#3B1D60] via-[#7E3AF2]/55 to-[#F9A8D4]"
+      headerCenter={
         <span
-          className={`px-2.5 py-1 rounded-full border-2 border-[#593A47] text-[11px] font-black ${
-            timeLeft <= 15 ? 'bg-[#FECACA] text-[#B91C1C] animate-pulse' : 'bg-[#F3E8FF] text-[#593A47]'
+          className={`px-3.5 py-1 rounded-full border-2 border-[#593A47] shadow-[0_3px_0_#593A47] text-xs sm:text-sm font-black ${
+            timeLeft <= 15 ? 'bg-[#FECACA] text-[#B91C1C] animate-pulse' : 'bg-[#FFF3B0] text-[#593A47]'
           }`}
         >
-          ⏱️ {timeLeft}s • 🃏 {matchedIds.size}/8
+          ⏱️ {timeLeft}s
         </span>
       }
     >
-      <div className="w-full max-w-md space-y-3.5">
-        <div className="px-3.5 py-2 rounded-2xl bg-white border-[2.5px] border-[#593A47] shadow-[0_4px_0_#593A47] flex items-center justify-between text-xs font-black">
-          <span>🌌 Ghép đủ 8 cặp thẻ cư dân</span>
-          <span className="text-[#7C3AED]">Số lượt lật: {moves}</span>
-        </div>
+      <div className="w-full h-full pt-12 sm:pt-16 pb-3 px-3 sm:px-6 flex items-center justify-center gap-4 sm:gap-8">
+        {/* LEFT KAWAII HUD DOCK */}
+        <aside className="w-[165px] sm:w-[215px] shrink-0 p-3 sm:p-4 rounded-3xl bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col gap-2.5 text-center">
+          <div className="px-2.5 py-1.5 rounded-2xl bg-[#F3E8FF] border-2 border-[#593A47]">
+            <div className="text-[10px] font-black text-[#7C3AED] uppercase">Mục tiêu</div>
+            <div className="text-base sm:text-xl font-black text-[#593A47]">🃏 {matchedIds.size}/8 cặp</div>
+          </div>
 
-        <div className="p-3 rounded-3xl bg-gradient-to-b from-[#FAF5FF] to-[#FFFDF9] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47]">
-          <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+          <div className="w-full h-3 rounded-full bg-[#F1F5F9] border-2 border-[#593A47] overflow-hidden">
+            <div
+              style={{ width: `${(matchedIds.size / 8) * 100}%` }}
+              className="h-full bg-gradient-to-r from-[#FF85A9] to-[#FFE066] transition-all duration-300"
+            />
+          </div>
+
+          <div className="px-2.5 py-1.5 rounded-2xl bg-[#FFFDF2] border-2 border-[#E5D3DC]">
+            <div className="text-[10px] font-black text-[#8C6575] uppercase">Số lượt lật</div>
+            <div className="text-base sm:text-lg font-black text-[#593A47]">{moves}</div>
+          </div>
+        </aside>
+
+        {/* GIANT 4x4 BOARD (~82dvh) */}
+        <div className="p-2.5 sm:p-3.5 rounded-[1.75rem] bg-white/85 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_8px_0_#593A47] aspect-square h-[min(82dvh,540px)] max-w-full">
+          <div className="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5 w-full h-full">
             {cards.map((card, idx) => {
               const isMatched = matchedIds.has(card.charId);
               const isRevealed = isMatched || flippedIndices.includes(idx);
@@ -144,7 +160,7 @@ export default function MemoryMiniGame() {
                   key={card.uid}
                   type="button"
                   onClick={() => handleCardClick(idx)}
-                  className={`aspect-square rounded-2xl border-[2.5px] flex flex-col items-center justify-center p-1.5 transition-all duration-200 cursor-pointer ${
+                  className={`rounded-xl sm:rounded-2xl border-[2.5px] flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer ${
                     isMatched
                       ? 'bg-[#DFF8EB] border-[#16805D] scale-[0.97]'
                       : isRevealed
@@ -157,14 +173,14 @@ export default function MemoryMiniGame() {
                       <img
                         src={CHARACTER_SPRITES[card.charId]}
                         alt={card.name}
-                        className="w-11 h-11 sm:w-14 sm:h-14 object-contain drop-shadow"
+                        className="w-8 h-8 sm:w-14 sm:h-14 object-contain drop-shadow"
                       />
-                      <span className="text-[9px] font-black text-[#593A47] truncate max-w-full">
+                      <span className="hidden sm:block text-[9px] font-black text-[#593A47] truncate max-w-full">
                         {card.name}
                       </span>
                     </>
                   ) : (
-                    <span className="text-2xl sm:text-3xl drop-shadow">🌌</span>
+                    <span className="text-xl sm:text-3xl drop-shadow">🌌</span>
                   )}
                 </button>
               );

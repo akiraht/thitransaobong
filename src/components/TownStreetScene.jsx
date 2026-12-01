@@ -6,12 +6,12 @@ import CozyWalkAvatar, { calcHorizonY } from './CozyWalkAvatar';
 import {
   UserHouseSvg,
   ScenicHouseSvg,
-  HouseWoodenSignpostSvg,
   TownArchedHeaderSvg
 } from './TownHousesSvg';
 import {
   TOWN_MAPS,
   MAP_DICT,
+  resolvePlotForViewport,
   getMapObstacles,
   getMapLandmarks,
   getMapSkyHorizonPoints,
@@ -34,6 +34,8 @@ import {
   DECOR_ITEM_DICT,
   getShopByMapId,
 } from '../config/houseDecorConfig';
+import { getStarBalance, STAR_WALLET_UPDATED_EVENT } from '../utils/miniGameEconomy';
+import { createSpaLinkHandler } from '../utils/spaNav';
 import { loadHouseDecorState, DECOR_UPDATED_EVENT } from '../utils/houseDecorService';
 
 const VISITED_MAPS_STORAGE_KEY = 'TTSB_VISITED_MAPS_V1';
@@ -43,56 +45,32 @@ const MAP_ASPECT_RATIO = 16 / 9;
 function HillHouseItem({
   char,
   houseData,
+  isMobileSp = false,
   isTownUnlocked,
   isResidentUnlocked = true,
   unlockLevel = 0,
   questStatus = null,
-  onSelectCharacter,
-  onLockedClick,
   delay = '0ms'
 }) {
   if (!char || !houseData) return null;
 
   const canInteract = isTownUnlocked && isResidentUnlocked;
-  const signSide = houseData.signSide || 'left';
-  const signPosClass =
-    signSide === 'left'
-      ? 'right-[86%] sm:right-[88%] bottom-0.5'
-      : 'left-[86%] sm:left-[88%] bottom-0.5';
+  const resolved = resolvePlotForViewport(houseData, isMobileSp);
 
   return (
     <div
       style={{
-        left: `${houseData.x}%`,
-        top: `${houseData.y}%`,
-        zIndex: Math.round(houseData.y * 10),
-        transform: `translate(-50%, -82%) scale(${houseData.scale || 1.0})`,
+        left: `${resolved.xPct}%`,
+        top: `${resolved.yPct}%`,
+        zIndex: Math.round(resolved.yPct * 10),
+        transform: `translate(-50%, -82%) scale(${resolved.scale || 1.0})`,
         transformOrigin: 'bottom center'
       }}
-      className="absolute transition-all duration-500 pointer-events-auto"
+      className="absolute transition-all duration-500 pointer-events-none select-none"
     >
-      <button
-        type="button"
-        onClick={() => {
-          if (!isResidentUnlocked) {
-            onLockedClick?.(char, unlockLevel);
-            return;
-          }
-          if (isTownUnlocked) {
-            onSelectCharacter(char);
-          }
-        }}
-        title={
-          !isResidentUnlocked
-            ? `${char.houseName} — Mở khóa ở Lv.${unlockLevel}`
-            : isTownUnlocked
-            ? `${char.name} — Chạm để trò chuyện`
-            : `${char.houseName} (Đang đóng cửa)`
-        }
-        className={`group relative flex flex-col items-center focus:outline-none transition-transform duration-300 ${
-          canInteract
-            ? 'cursor-pointer hover:scale-105 hover:-translate-y-1'
-            : 'cursor-pointer opacity-75 grayscale-[35%]'
+      <div
+        className={`relative flex flex-col items-center ${
+          canInteract ? '' : 'opacity-75 grayscale-[35%]'
         }`}
       >
         <ScenicHouseSvg id={char.id} isDoorOpen={canInteract} />
@@ -105,17 +83,11 @@ function HillHouseItem({
         )}
 
         <div
-          className={`town-sign-scale absolute ${signPosClass} z-30 pointer-events-auto transition-transform duration-300 group-hover:scale-105`}
-        >
-          <HouseWoodenSignpostSvg name={houseData.signName || char.signName || char.houseName || char.name} />
-        </div>
-
-        <div
           style={{ transitionDelay: delay }}
           className={`town-npc-scale absolute -bottom-1.5 z-30 transition-all duration-700 ease-out flex flex-col items-center ${
             canInteract
-              ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-              : 'opacity-0 scale-0 translate-y-6 pointer-events-none'
+              ? 'opacity-100 scale-100 translate-y-0'
+              : 'opacity-0 scale-0 translate-y-6'
           }`}
         >
           {/* Bong bóng trạng thái nhiệm vụ In-World trên đầu cư dân */}
@@ -145,7 +117,7 @@ function HillHouseItem({
             className="w-11 h-11 sm:w-14 sm:h-14 md:w-16 md:h-16 drop-shadow-[0_4px_6px_rgba(89,58,71,0.28)]"
           />
         </div>
-      </button>
+      </div>
     </div>
   );
 }
@@ -209,6 +181,7 @@ export default function TownStreetScene({
   }, []);
 
   // Khi màn hình hẹp hơn tỉ lệ 1.35 (điện thoại dọc, tablet dọc), giữ khung thế giới đúng 16:9 và bật pan ngang
+  const isMobileSp = viewport.h <= 540 || viewport.w < 768;
   const isPannable = viewport.w / Math.max(1, viewport.h) < 1.35;
   const worldWidth = isPannable
     ? Math.max(viewport.w, Math.round(viewport.h * MAP_ASPECT_RATIO))
@@ -236,15 +209,33 @@ export default function TownStreetScene({
     return 'map_hope_hill';
   });
   const [introMapData, setIntroMapData] = useState(null);
+  const [isWalkGuideOpen, setIsWalkGuideOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return !localStorage.getItem('tts_has_seen_walk_guide');
+    } catch {
+      return false;
+    }
+  });
   const [activeShop, setActiveShop] = useState(null);
   const [decorState, setDecorState] = useState(loadHouseDecorState);
+  const [starBalance, setStarBalance] = useState(getStarBalance);
   const [mapLockNotice, setMapLockNotice] = useState('');
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   useEffect(() => {
     const syncDecor = () => setDecorState(loadHouseDecorState());
+    const syncStars = () => setStarBalance(getStarBalance());
     window.addEventListener(DECOR_UPDATED_EVENT, syncDecor);
-    return () => window.removeEventListener(DECOR_UPDATED_EVENT, syncDecor);
+    window.addEventListener(STAR_WALLET_UPDATED_EVENT, syncStars);
+    window.addEventListener('storage', syncStars);
+    window.addEventListener('focus', syncStars);
+    return () => {
+      window.removeEventListener(DECOR_UPDATED_EVENT, syncDecor);
+      window.removeEventListener(STAR_WALLET_UPDATED_EVENT, syncStars);
+      window.removeEventListener('storage', syncStars);
+      window.removeEventListener('focus', syncStars);
+    };
   }, []);
 
   useEffect(() => {
@@ -262,10 +253,12 @@ export default function TownStreetScene({
     }
   }, [currentMapId, currentLevel]);
 
-  // Tự động hiện Popup Giới Thiệu Bản Đồ khi người chơi LẦN ĐẦU đặt chân đến map đó
+  // Tự động hiện Popup Giới Thiệu Bản Đồ khi người chơi LẦN ĐẦU đặt chân đến map đó (đợi đóng Hướng Dẫn Đi Dạo trước để không chồng 2 modal)
   useEffect(() => {
-    if (!isTownUnlocked || isTransitioning) return undefined;
+    if (!isTownUnlocked || isTransitioning || isWalkGuideOpen) return undefined;
     try {
+      // Chặn race condition lúc vừa mở khóa Thị Trấn: nếu chưa từng đóng WalkGuide thì chưa hiện MapIntroModal
+      if (!localStorage.getItem('tts_has_seen_walk_guide')) return undefined;
       const raw = localStorage.getItem(VISITED_MAPS_STORAGE_KEY);
       const visited = raw ? JSON.parse(raw) : [];
       const list = Array.isArray(visited) ? visited : [];
@@ -275,24 +268,46 @@ export default function TownStreetScene({
         const targetMap = MAP_DICT[currentMapId] || TOWN_MAPS[0];
         const timer = setTimeout(() => {
           setIntroMapData(targetMap);
-        }, 380);
+        }, 280);
         return () => clearTimeout(timer);
       }
     } catch {
       // ignore storage errors
     }
     return undefined;
-  }, [currentMapId, isTownUnlocked, isTransitioning]);
+  }, [currentMapId, isTownUnlocked, isTransitioning, isWalkGuideOpen]);
   const currentMapData = MAP_DICT[currentMapId] || TOWN_MAPS[0];
-  const currentObstacles = getMapObstacles(currentMapId);
-  const currentLandmarks = getMapLandmarks(currentMapId);
+  const currentObstacles = getMapObstacles(currentMapId, isMobileSp);
+  const currentMapShop = getShopByMapId(currentMapId);
+  const currentLandmarks = (() => {
+    const base = getMapLandmarks(currentMapId, isMobileSp) || [];
+    if (!currentMapShop) return base;
+    const shopPos = resolvePlotForViewport(currentMapShop, isMobileSp);
+    return [
+      ...base,
+      {
+        id: `shop_${currentMapShop.id}`,
+        type: 'shop',
+        shopData: currentMapShop,
+        x: shopPos.xPct,
+        y: shopPos.yPct,
+        radius: 11.5,
+        speaker: currentMapShop.name,
+        icon: currentMapShop.icon || '🛍️',
+        badgeBg: currentMapShop.themeColor || '#FFF4BD',
+        dialogue:
+          currentMapShop.greeting ||
+          `Chào bạn nhỏ! Ghé ${currentMapShop.name} chọn đồ trang trí thật xinh cho Ngôi Nhà của bạn nhé!`,
+        actionText: `🛍️ Ghé ${currentMapShop.shortName || currentMapShop.name}`,
+      },
+    ];
+  })();
   const currentSkyHorizon = getMapSkyHorizonPoints(currentMapId);
   const currentBounds = getMapWalkBounds(currentMapId);
   const [avatarResetPos, setAvatarResetPos] = useState(currentMapData.startPos);
 
-  // State vị trí Avatar, Camera & Lệnh Tap-to-Move
+  // State vị trí Avatar & Camera
   const [currentAvatarPos, setCurrentAvatarPos] = useState(currentMapData.startPos);
-  const [externalTargetPos, setExternalTargetPos] = useState(null);
   const [cameraX, setCameraX] = useState(() => calcCenteredCamX(currentMapData.startPos.x));
   const [isFollowAvatar, setIsFollowAvatar] = useState(true);
   const [isPanning, setIsPanning] = useState(false);
@@ -375,14 +390,15 @@ export default function TownStreetScene({
     [isPannable, isFollowAvatar, isPanning, calcCenteredCamX]
   );
 
-  // --- POINTER EVENTS: PHÂN BIỆT 1-FINGER PAN (> 10px) VÀ TAP-TO-MOVE (< 10px) ---
+  // --- VIRTUAL JOYSTICK (GIỮ NGÓN TAY / GIỮ CHUỘT KÉO DI CHUYỂN NHƯ GAME MOBILE) ---
+  const JOYSTICK_MAX_RADIUS = 44;
+  const joystickVectorRef = useRef({ vx: 0, vy: 0 });
+  const [joystickUi, setJoystickUi] = useState(null); // { originX, originY, dx, dy }
   const pointerStateRef = useRef({
     active: false,
     pointerId: null,
     startX: 0,
     startY: 0,
-    startCamX: 0,
-    hasMoved: false
   });
 
   const isInteractiveTarget = (target) => {
@@ -394,9 +410,23 @@ export default function TownStreetScene({
       target.closest('.kawaii-card') ||
       target.closest('a') ||
       target.closest('input') ||
-      target.closest('textarea')
+      target.closest('textarea') ||
+      target.closest('[role="button"]')
     );
   };
+
+  const resetJoystick = useCallback(() => {
+    pointerStateRef.current.active = false;
+    pointerStateRef.current.pointerId = null;
+    joystickVectorRef.current = { vx: 0, vy: 0 };
+    setJoystickUi(null);
+  }, []);
+
+  useEffect(() => {
+    if (isMovementLocked) {
+      resetJoystick();
+    }
+  }, [isMovementLocked, resetJoystick]);
 
   const handlePointerDown = (e) => {
     if (isMovementLocked) return;
@@ -408,59 +438,57 @@ export default function TownStreetScene({
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startCamX: cameraX,
-      hasMoved: false
     };
+    joystickVectorRef.current = { vx: 0, vy: 0 };
+    setJoystickUi({
+      originX: e.clientX,
+      originY: e.clientY,
+      dx: 0,
+      dy: 0,
+    });
+    setIsFollowAvatar(true);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
   };
 
   const handlePointerMove = (e) => {
     const ps = pointerStateRef.current;
     if (!ps.active || ps.pointerId !== e.pointerId) return;
 
-    const dx = e.clientX - ps.startX;
-    const dy = e.clientY - ps.startY;
+    const rawDx = e.clientX - ps.startX;
+    const rawDy = e.clientY - ps.startY;
+    const dist = Math.hypot(rawDx, rawDy);
 
-    if (isPannable && !ps.hasMoved && Math.hypot(dx, dy) > 10) {
-      ps.hasMoved = true;
-      setIsPanning(true);
-      setIsFollowAvatar(false);
+    if (dist < 4) {
+      joystickVectorRef.current = { vx: 0, vy: 0 };
+      setJoystickUi({ originX: ps.startX, originY: ps.startY, dx: 0, dy: 0 });
+      return;
     }
 
-    if (ps.hasMoved && isPannable) {
-      const nextCamX = Math.max(0, Math.min(maxCameraX, ps.startCamX - dx));
-      setCameraX(nextCamX);
-    }
+    const clamped = Math.min(dist, JOYSTICK_MAX_RADIUS);
+    const nx = rawDx / dist;
+    const ny = rawDy / dist;
+    const strength = Math.max(0.35, clamped / JOYSTICK_MAX_RADIUS);
+
+    joystickVectorRef.current = {
+      vx: nx * strength,
+      vy: ny * strength,
+    };
+    setJoystickUi({
+      originX: ps.startX,
+      originY: ps.startY,
+      dx: nx * clamped,
+      dy: ny * clamped,
+    });
   };
 
   const handlePointerUpOrCancel = (e) => {
     const ps = pointerStateRef.current;
     if (!ps.active || ps.pointerId !== e.pointerId) return;
-
-    const wasPanning = ps.hasMoved;
-    ps.active = false;
-    ps.pointerId = null;
-    ps.hasMoved = false;
-    setIsPanning(false);
-
-    // Nếu người dùng chỉ chạm / click (không kéo pan) -> Tap-to-Move
-    if (!wasPanning && e.type === 'pointerup' && !isMovementLocked) {
-      const container = document.getElementById('town-world-container');
-      if (!container) return;
-      const rect = container.getBoundingClientRect();
-      const clickX = ((e.clientX - rect.left) / rect.width) * 100;
-      const clickY = ((e.clientY - rect.top) / rect.height) * 100;
-      const skyLimit = calcHorizonY(currentSkyHorizon, clickX);
-      const maxY = currentBounds?.maxY || 93.5;
-
-      if (clickY >= skyLimit - 1.5 && clickY <= maxY + 1.0) {
-        setExternalTargetPos({
-          x: Math.max(currentBounds?.minX || 3.0, Math.min(currentBounds?.maxX || 97.0, clickX)),
-          y: Math.max(skyLimit, Math.min(maxY, clickY)),
-          timestamp: Date.now()
-        });
-        setIsFollowAvatar(true);
-      }
-    }
+    resetJoystick();
   };
 
   const hasActiveDialogue = Boolean(dialogueData?.activeNearLandmark && !isMovementLocked);
@@ -472,11 +500,9 @@ export default function TownStreetScene({
         height: '100dvh',
         minHeight: '100vh',
         maxHeight: '100dvh',
-        touchAction: isPannable ? 'none' : 'manipulation'
+        touchAction: 'none'
       }}
-      className={`relative w-screen overflow-hidden select-none ${
-        isPannable ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
-      }`}
+      className="relative w-screen overflow-hidden select-none cursor-grab active:cursor-grabbing"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
@@ -512,7 +538,7 @@ export default function TownStreetScene({
         </button>
       </div>
 
-      {/* CỤM TOP-RIGHT MENU: NHIỆM VỤ + SÁCH TRUYỆN (CHẤM ĐỎ) + ÂM THANH (SAFE-AREA XOAY NGANG) */}
+      {/* CỤM TOP-RIGHT MENU: VÍ SAO + NHIỆM VỤ + SÁCH TRUYỆN + ÂM THANH (SAFE-AREA XOAY NGANG) */}
       <div
         style={{
           top: 'max(0.6rem, env(safe-area-inset-top))',
@@ -520,6 +546,20 @@ export default function TownStreetScene({
         }}
         className="fixed z-[895] flex items-center gap-1.5 pointer-events-auto"
       >
+        {/* 0. PILL VÍ SAO BÔNG GỌN (ĐỒNG BỘ TỨC THÌ KHI MUA ĐỒ / NHẬN THƯỞNG / CHƠI MINI-GAME) */}
+        {isTownUnlocked && (
+          <a
+            href="/minigame"
+            onClick={createSpaLinkHandler('/minigame')}
+            aria-label={`Ví Sao Bông hiện có ${starBalance} Sao — Chạm để mở Sảnh Mini-Game`}
+            title={`Ví Sao Bông: ${starBalance} ⭐ (Chạm để vào Sảnh Mini-Game kiếm thêm Sao)`}
+            className="h-9 sm:h-10 px-2.5 sm:px-3 rounded-full bg-[#FFF3B0]/95 hover:bg-[#FFE066] border-[2.5px] border-[#593A47] shadow-[0_3px_0_#593A47] flex items-center gap-1 text-xs sm:text-sm font-black text-[#593A47] transition active:translate-y-0.5 select-none whitespace-nowrap"
+          >
+            <span className="text-sm sm:text-base leading-none">⭐</span>
+            <span>{starBalance.toLocaleString('vi-VN')}</span>
+          </a>
+        )}
+
         {/* 1. ICON SỔ TAY NHIỆM VỤ (ĐÃ CHUYỂN SANG GÓC PHẢI) */}
         <QuestTrackerHud
           levelInfo={levelInfo}
@@ -668,26 +708,22 @@ export default function TownStreetScene({
         {/* 2. CÂY CỐI & ĐỘNG VẬT COZY */}
         <TownSideScenery currentMapId={currentMapId} />
 
-        {/* ================= NGÔI NHÀ CỦA BẠN (ĐỈNH ĐỒI HY VỌNG) ================= */}
+        {/* ================= NGÔI NHÀ CỦA BẠN (ĐỈNH ĐỒI HY VỌNG — CHỈ TƯƠNG TÁC KHI ĐẾN GẦN) ================= */}
         {currentMapData.houses.some((h) => h.id === 'user_house') && (() => {
           const userPlot = currentMapData.houses.find((h) => h.id === 'user_house');
+          const resolvedUser = resolvePlotForViewport(userPlot, isMobileSp);
           return (
             <div
               style={{
-                left: `${userPlot.x}%`,
-                top: `${userPlot.y}%`,
-                zIndex: Math.round(userPlot.y * 10),
-                transform: `translate(-50%, -82%) scale(${userPlot.scale || 0.78})`,
+                left: `${resolvedUser.xPct}%`,
+                top: `${resolvedUser.yPct}%`,
+                zIndex: Math.round(resolvedUser.yPct * 10),
+                transform: `translate(-50%, -82%) scale(${resolvedUser.scale || 0.78})`,
                 transformOrigin: 'bottom center'
               }}
-              className="absolute transition-all duration-500 pointer-events-auto flex items-center"
+              className="absolute transition-all duration-500 pointer-events-none select-none flex items-center"
             >
-              <button
-                type="button"
-                onClick={onOpenUserHouse}
-                title="Chạm vào Ngôi Nhà Của Bạn để xem thông tin, huy hiệu & trang trí nhà"
-                className="group relative flex flex-col items-center focus:outline-none cursor-pointer transition-transform duration-300 hover:scale-105 hover:-translate-y-1"
-              >
+              <div className="relative flex flex-col items-center">
                 <div className="relative">
                   <UserHouseSvg houseTitle={userHouseTitle} isRegistered={resident.isLoggedIn} />
                   {/* Hiển thị trực tiếp 6 vị trí đồ trang trí đã gắn lên Ngôi Nhà */}
@@ -706,12 +742,7 @@ export default function TownStreetScene({
                     );
                   })}
                 </div>
-                {!resident.isLoggedIn && (
-                  <span className="-mt-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3B0] border-2 border-[#593A47] text-[9px] sm:text-[10px] font-extrabold text-[#593A47] shadow-[0_2px_0_#593A47] group-hover:bg-[#FFE066] whitespace-nowrap">
-                    ✨ Chạm vào nhà để đăng ký tên
-                  </span>
-                )}
-              </button>
+              </div>
             </div>
           );
         })()}
@@ -753,12 +784,11 @@ export default function TownStreetScene({
               key={house.id}
               char={charMap[cid]}
               houseData={house}
+              isMobileSp={isMobileSp}
               isTownUnlocked={isTownUnlocked}
               isResidentUnlocked={isResUnlocked}
               unlockLevel={unlockLv}
               questStatus={isResUnlocked ? inWorldQuests?.quests?.[cid]?.status || null : null}
-              onSelectCharacter={onSelectCharacter}
-              onLockedClick={onLockedResidentClick}
               delay={`${(idx % 8) * 60 + 60}ms`}
             />
           );
@@ -812,11 +842,9 @@ export default function TownStreetScene({
           ))}
 
         {/* ================= NGÔI NHÀ CỬA TIỆM + NPC CHỦ TIỆM TRÊN Ô ĐẤT TRỐNG ================= */}
-        {isTownUnlocked && (() => {
-          const mapShop = getShopByMapId(currentMapId);
-          if (!mapShop) return null;
-          return <ShopBuildingPlot shop={mapShop} onOpenShop={setActiveShop} />;
-        })()}
+        {isTownUnlocked && currentMapShop && (
+          <ShopBuildingPlot shop={currentMapShop} isMobileSp={isMobileSp} />
+        )}
 
         {/* CÁC CỔNG DỊCH CHUYỂN (WARP PORTALS) THIẾT KẾ DẠNG CỔNG VÒM PHÁT SÁNG NỔI BẬT */}
         {currentMapData.portals &&
@@ -824,13 +852,14 @@ export default function TownStreetScene({
             const isPortalUnlocked = isMapUnlockedAtLevel(portal.targetMapId, currentLevel);
             const reqLv = getMapUnlockLevel(portal.targetMapId);
             const isMischief = portal.targetMapId === 'map_mischief_alley';
+            const portalPos = resolvePlotForViewport(portal, isMobileSp);
             return (
               <div
                 key={portal.id}
                 style={{
-                  left: `${portal.x}%`,
-                  top: `${portal.y}%`,
-                  zIndex: Math.floor(portal.y * 10) + 18,
+                  left: `${portalPos.xPct}%`,
+                  top: `${portalPos.yPct}%`,
+                  zIndex: Math.floor(portalPos.yPct * 10) + 18,
                 }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto select-none"
               >
@@ -844,102 +873,106 @@ export default function TownStreetScene({
                   }
                   className="town-portal-scale group flex flex-col items-center focus:outline-none transition-transform duration-300 hover:scale-110 active:scale-95 cursor-pointer"
                 >
-                  {/* Cổng vòm phép thuật Kawaii phát sáng */}
+                  {/* Cổng vòm phép thuật Kawaii tương phản cao & phát sáng nổi bật trên bản đồ */}
                   <div className="relative flex items-center justify-center">
-                    {/* Hào quang tỏa sáng sau cổng */}
+                    {/* Hào quang 2 lớp tỏa sáng rực nổi bật khỏi nền bản đồ */}
                     <div
-                      className={`absolute -inset-2 rounded-full blur-md animate-pulse ${
+                      className={`absolute -inset-3 rounded-full blur-md animate-pulse ${
                         !isPortalUnlocked
-                          ? 'bg-[#94A3B8]/35'
+                          ? 'bg-[#475569]/55'
                           : isMischief
-                            ? 'bg-[#C084FC]/55'
-                            : 'bg-[#FFE066]/65'
+                            ? 'bg-[#A855F7]/80'
+                            : 'bg-[#FACC15]/85'
+                      }`}
+                    />
+                    <div
+                      className={`absolute -inset-1 rounded-full border-[2.5px] animate-ping opacity-55 ${
+                        !isPortalUnlocked
+                          ? 'border-[#CBD5E1]'
+                          : isMischief
+                            ? 'border-[#E9D5FF]'
+                            : 'border-[#FEF08A]'
                       }`}
                     />
                     <svg
                       viewBox="0 0 110 110"
-                      className={`relative w-16 h-16 sm:w-20 sm:h-20 drop-shadow-[0_5px_6px_rgba(89,58,71,0.35)] ${
-                        !isPortalUnlocked ? 'grayscale-[45%] opacity-90' : ''
+                      className={`relative w-[70px] h-[70px] sm:w-[86px] sm:h-[86px] ${
+                        !isPortalUnlocked
+                          ? 'grayscale-[35%] opacity-95 drop-shadow-[0_6px_8px_rgba(30,20,35,0.55)]'
+                          : isMischief
+                            ? 'drop-shadow-[0_0_12px_rgba(192,132,252,0.95)] drop-shadow-[0_6px_7px_rgba(40,18,45,0.55)]'
+                            : 'drop-shadow-[0_0_12px_rgba(255,224,102,0.95)] drop-shadow-[0_6px_7px_rgba(59,30,43,0.52)]'
                       }`}
                     >
                       <defs>
                         <radialGradient id={`portalGlow_${portal.id}`} cx="50%" cy="50%" r="50%">
                           <stop offset="0%" stopColor="#FFFFFF" />
                           <stop
-                            offset="52%"
-                            stopColor={!isPortalUnlocked ? '#CBD5E1' : isMischief ? '#D8B4FE' : '#BAE6FD'}
+                            offset="48%"
+                            stopColor={!isPortalUnlocked ? '#94A3B8' : isMischief ? '#C084FC' : '#38BDF8'}
                           />
                           <stop
                             offset="100%"
-                            stopColor={!isPortalUnlocked ? '#94A3B8' : isMischief ? '#9333EA' : '#FF85A9'}
+                            stopColor={!isPortalUnlocked ? '#475569' : isMischief ? '#6B21A8' : '#EC4899'}
                           />
                         </radialGradient>
                       </defs>
 
-                      {/* Nền bệ đá chân cổng */}
-                      <ellipse cx="55" cy="96" rx="44" ry="9" fill="#FFE066" stroke="#593A47" strokeWidth="3.5" />
+                      {/* Nền bệ đá chân cổng tương phản đậm */}
+                      <ellipse cx="55" cy="96" rx="46" ry="10" fill="#FFD166" stroke="#3B1E2B" strokeWidth="4.5" />
 
-                      {/* Vòm ngoài của cổng */}
+                      {/* Vòm ngoài của cổng dày nét & sáng nổi */}
                       <path
-                        d="M16 95 L16 52 A39 39 0 0 1 94 52 L94 95 Z"
-                        fill={isMischief ? '#F3E8FF' : '#FFFDF9'}
-                        stroke="#593A47"
-                        strokeWidth="4.5"
+                        d="M15 95 L15 51 A40 40 0 0 1 95 51 L95 95 Z"
+                        fill={isMischief ? '#E9D5FF' : '#FFFDF9'}
+                        stroke="#3B1E2B"
+                        strokeWidth="5.5"
                         strokeLinejoin="round"
                       />
 
-                      {/* Lõi xoáy phép thuật phát sáng bên trong */}
+                      {/* Lõi xoáy phép thuật rực màu bên trong */}
                       <path
-                        d="M27 94 L27 54 A28 28 0 0 1 83 54 L83 94 Z"
+                        d="M26 94 L26 53 A29 29 0 0 1 84 53 L84 94 Z"
                         fill={`url(#portalGlow_${portal.id})`}
-                        stroke="#593A47"
-                        strokeWidth="3"
+                        stroke="#3B1E2B"
+                        strokeWidth="3.5"
                       />
 
-                      {/* Vòng xoáy năng lượng */}
+                      {/* Vòng xoáy năng lượng trắng rõ nét */}
                       <circle
                         cx="55"
                         cy="60"
-                        r="18"
+                        r="19"
                         fill="none"
                         stroke="#FFFFFF"
-                        strokeWidth="2.8"
-                        strokeDasharray="8 6"
-                        opacity="0.9"
+                        strokeWidth="3.2"
+                        strokeDasharray="8 5"
+                        opacity="0.95"
                       />
 
                       {/* Ngôi sao đỉnh cổng */}
-                      <circle cx="55" cy="14" r="10" fill="#FFE066" stroke="#593A47" strokeWidth="3" />
+                      <circle cx="55" cy="13" r="11" fill="#FFD166" stroke="#3B1E2B" strokeWidth="3.5" />
                     </svg>
 
                     {/* Icon phân khu ở giữa lõi cổng */}
-                    <span className="absolute top-[46%] text-xl sm:text-2xl drop-shadow group-hover:-translate-y-1 transition-transform">
+                    <span className="absolute top-[45%] text-xl sm:text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] group-hover:-translate-y-1 transition-transform">
                       {isPortalUnlocked ? portal.icon : '🔒'}
                     </span>
 
                     {/* Chấm sao nhấp nháy trang trí */}
                     {isPortalUnlocked && (
-                      <span className="absolute -top-1 -right-1 text-sm animate-bounce pointer-events-none">
+                      <span className="absolute -top-1.5 -right-1.5 text-base animate-bounce pointer-events-none drop-shadow">
                         ✨
                       </span>
                     )}
                   </div>
 
-                  {/* Bảng tên điểm đến nổi bật */}
-                  <div
-                    className={`-mt-1 px-3 py-1 rounded-full border-[2.5px] text-[10px] sm:text-xs font-black shadow-[0_3px_0_#593A47] flex items-center gap-1 whitespace-nowrap ${
-                      !isPortalUnlocked
-                        ? 'bg-[#593A47] text-[#FFE066] border-[#FFE066]'
-                        : isMischief
-                          ? 'bg-[#9333EA] text-white border-[#593A47]'
-                          : 'bg-[#FFE066] text-[#593A47] border-[#593A47]'
-                    }`}
-                  >
-                    <span>{isPortalUnlocked ? portal.arrow : '🔒'}</span>
-                    <span>
-                      {isPortalUnlocked ? portal.label : `${portal.label} (LV.${reqLv})`}
-                    </span>
-                  </div>
+                  {/* Chỉ hiện badge khóa nhỏ nếu cổng chưa mở khóa (đã xóa nhãn bảng tên cổng) */}
+                  {!isPortalUnlocked && (
+                    <div className="-mt-1 px-2 py-0.5 rounded-full bg-[#593A47] text-[#FFE066] border-2 border-[#FFE066] text-[9.5px] font-black shadow-[0_2px_0_#593A47] whitespace-nowrap">
+                      🔒 LV.{reqLv}
+                    </div>
+                  )}
                 </button>
               </div>
             );
@@ -953,25 +986,52 @@ export default function TownStreetScene({
           isMovementLocked={isMovementLocked}
           onSelectCharacter={onSelectCharacter}
           onOpenUserHouse={onOpenUserHouse}
+          onOpenShop={setActiveShop}
           onOpenHistoryModal={onOpenHistoryModal}
           onClickCentralStarFountain={onClickCentralStarFountain}
           isTownUnlocked={isTownUnlocked}
           onPlayerMove={handlePlayerMove}
-          externalTargetPos={externalTargetPos}
+          joystickVectorRef={joystickVectorRef}
           onDialogueChange={setDialogueData}
           customObstacles={currentObstacles}
           customLandmarks={currentLandmarks}
           resetPosition={avatarResetPos}
-          portals={currentMapData.portals}
+          portals={(currentMapData.portals || []).map((p) => {
+            const pos = resolvePlotForViewport(p, isMobileSp);
+            return { ...p, x: pos.xPct, y: pos.yPct };
+          })}
           onTriggerPortal={handleTriggerPortal}
+          onWalkGuideChange={setIsWalkGuideOpen}
         />
       </div>
+
+      {/* ================= FLOATING VIRTUAL JOYSTICK (HIỆN KHI GIỮ TAY / GIỮ CHUỘT KÉO) ================= */}
+      {joystickUi && !isMovementLocked && (
+        <div
+          style={{
+            left: `${joystickUi.originX}px`,
+            top: `${joystickUi.originY}px`,
+          }}
+          className="fixed -translate-x-1/2 -translate-y-1/2 z-[930] pointer-events-none select-none"
+        >
+          <div className="w-[88px] h-[88px] rounded-full bg-white/35 border-[2.5px] border-[#593A47]/65 backdrop-blur-[1px] shadow-[0_4px_12px_rgba(89,58,71,0.2)] flex items-center justify-center">
+            <div
+              style={{
+                transform: `translate3d(${joystickUi.dx}px, ${joystickUi.dy}px, 0)`,
+              }}
+              className="w-10 h-10 rounded-full bg-[#FFE066]/95 border-[2.5px] border-[#593A47] shadow-[0_3px_0_#593A47] flex items-center justify-center text-sm"
+            >
+              ✨
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= HỘP THOẠI HỘI THOẠI CỐ ĐỊNH Ở ĐÁY MÀN HÌNH (SAFE-AREA) ================= */}
       {hasActiveDialogue && (
         <div
-          style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
-          className="fixed left-1/2 !-translate-x-1/2 z-[960] w-full max-w-2xl px-3 sm:px-4 pointer-events-auto dialogue-box pop-in select-none"
+          style={{ bottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+          className="fixed left-1/2 !-translate-x-1/2 z-[960] w-full max-w-xl sm:max-w-2xl px-3 sm:px-4 pointer-events-auto dialogue-box pop-in select-none"
         >
           <div className="landscape-dialogue-card relative p-3.5 sm:p-5 rounded-3xl bg-white/95 backdrop-blur-md border-[3.5px] border-[#593A47] shadow-[0_8px_0_#593A47]">
             <div
@@ -981,6 +1041,16 @@ export default function TownStreetScene({
               <span>{dialogueData.activeNearLandmark.icon}</span>
               <span>{dialogueData.activeNearLandmark.speaker}</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setDialogueData(null)}
+              aria-label="Đóng hộp thoại nhanh"
+              title="Đóng"
+              className="absolute -top-3 right-3 w-7 h-7 rounded-full bg-[#FFE4EE] hover:bg-[#FFC9DC] border-2 border-[#593A47] text-[#593A47] font-black text-xs flex items-center justify-center shadow-[0_2px_0_#593A47] cursor-pointer"
+            >
+              ✕
+            </button>
 
             <div className="pt-2 pb-1">
               <p className="text-xs sm:text-base font-extrabold text-[#593A47] leading-relaxed min-h-[38px] sm:min-h-[44px]">

@@ -346,7 +346,7 @@ export default function DailyComicModal({
 
         {/* 2. TAB AI BIÊN KỊCH */}
         {view === 'idea' && (
-          <form onSubmit={handleGenerateIdea} className="p-5 space-y-3.5 text-left">
+          <form onSubmit={handleGenerateIdea} className="comic-idea-form p-5 space-y-3.5 text-left overflow-y-auto flex-1">
             <div className="flex items-center gap-2.5">
               <CharacterAvatar id="aurora" className="w-14 h-14 shrink-0" />
               <p className="text-xs font-bold text-[#7D5867] leading-relaxed">
