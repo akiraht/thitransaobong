@@ -64,7 +64,8 @@ export default function CozyWalkAvatar({
   resetPosition,
   portals,
   onTriggerPortal,
-  onWalkGuideChange
+  onWalkGuideChange,
+  tutorialOverlayHost
 }) {
   const activeObstacles = customObstacles || TOWN_OBSTACLES;
   const activeLandmarks = customLandmarks || HILL_LANDMARKS;
@@ -668,10 +669,10 @@ export default function CozyWalkAvatar({
       )}
 
       {/* Thanh hướng dẫn nổi gọn phía dưới đỉnh màn hình (KHÔNG chặn kéo Joystick!) */}
-      {isTownUnlocked && tutorialStep !== 'done' && typeof document !== 'undefined' && createPortal(
+      {isTownUnlocked && tutorialStep !== 'done' && tutorialOverlayHost && createPortal(
         <div
           style={{ top: 'calc(max(0.5rem, env(safe-area-inset-top)) + 48px)' }}
-          className="fixed left-1/2 -translate-x-1/2 z-[940] w-[92vw] max-w-md pointer-events-none select-none pop-in"
+          className="fixed inset-x-0 mx-auto z-[920] w-[92vw] max-w-md pointer-events-none select-none pop-in"
         >
           <div className="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#FFFDF9]/95 border-[2.5px] border-[#593A47] shadow-[0_5px_0_#593A47] flex items-center gap-2.5 text-[#593A47]">
             <span className="w-9 h-9 rounded-xl bg-[#FFE066] border-2 border-[#593A47] flex items-center justify-center text-lg shrink-0 animate-bounce">
@@ -701,7 +702,7 @@ export default function CozyWalkAvatar({
             </button>
           </div>
         </div>,
-        document.body
+        tutorialOverlayHost
       )}
     </>
   );

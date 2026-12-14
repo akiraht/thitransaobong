@@ -465,7 +465,7 @@ export default function BakingMiniGame() {
               </span>
               <div className="flex items-center gap-2">
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border border-[#593A47] ${
+                  className={`baking-oven-status px-2.5 py-0.5 rounded-full text-[10px] font-black border border-[#593A47] ${
                     stage === 'bake' ? 'bg-[#FECACA] text-[#B91C1C] animate-pulse' : 'bg-[#BAE6FD] text-[#593A47]'
                   }`}
                 >
@@ -500,7 +500,7 @@ export default function BakingMiniGame() {
                       Chọn 3 nguyên liệu ở khay bên phải...
                     </span>
                   ) : (
-                    <div className="flex flex-col items-center -space-y-1.5">
+                    <div className="baking-plate-stack flex flex-col items-center -space-y-1.5">
                       <div className="text-2xl z-30 min-h-[26px]">
                         {pickedTopping ? pickedTopping.icon : ''}
                       </div>

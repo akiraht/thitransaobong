@@ -393,6 +393,7 @@ export default function TownStreetScene({
   // --- VIRTUAL JOYSTICK (GIỮ NGÓN TAY / GIỮ CHUỘT KÉO DI CHUYỂN NHƯ GAME MOBILE) ---
   const JOYSTICK_MAX_RADIUS = 44;
   const joystickVectorRef = useRef({ vx: 0, vy: 0 });
+  const [townOverlayHost, setTownOverlayHost] = useState(null);
   const [joystickUi, setJoystickUi] = useState(null); // { originX, originY, dx, dy }
   const pointerStateRef = useRef({
     active: false,
@@ -503,6 +504,7 @@ export default function TownStreetScene({
         touchAction: 'none'
       }}
       className="relative w-screen overflow-hidden select-none cursor-grab active:cursor-grabbing"
+      ref={setTownOverlayHost}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
@@ -1002,6 +1004,7 @@ export default function TownStreetScene({
           })}
           onTriggerPortal={handleTriggerPortal}
           onWalkGuideChange={setIsWalkGuideOpen}
+          tutorialOverlayHost={townOverlayHost}
         />
       </div>
 

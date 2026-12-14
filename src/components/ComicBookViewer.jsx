@@ -51,10 +51,9 @@ function ComicBookViewerInner({
 
     let debounceTimer = null;
     const measureNow = () => {
-      const rect = el.getBoundingClientRect();
-      const w = Math.floor(rect.width);
-      const h = Math.floor(rect.height);
-      if (w > 120 && h > 180) {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w > 120 && h > 0) {
         setStageSize((prev) =>
           Math.abs(prev.w - w) > 6 || Math.abs(prev.h - h) > 6 ? { w, h } : prev
         );
@@ -104,10 +103,12 @@ function ComicBookViewerInner({
     const padX = isPortraitMode ? 12 : 24;
     const padY = isShortStage ? 8 : 24;
     const availW = Math.max(220, stageSize.w - padX);
-    const availH = Math.max(170, stageSize.h - padY);
+    const comicPageMinHeight = rawPages.some((page) => page.panels?.length >= 4) ? 600 : 420;
+    const pageHeight = Math.max(theme === 'light' ? comicPageMinHeight : 170, stageSize.h - padY);
+    const scrollableStage = pageHeight > stageSize.h - padY;
 
     const pageWidth = isPortraitMode ? availW : Math.floor(availW / 2);
-    const pageHeight = availH;
+    hostEl.style.minHeight = scrollableStage ? `${pageHeight}px` : '';
     const startPage = Math.max(0, Math.min(currentIdxRef.current, Math.max(0, srcPages.length - 1)));
 
     const flip = new PageFlip(bookEl, {
@@ -123,6 +124,7 @@ function ComicBookViewerInner({
       startZIndex: 10,
       autoSize: false,
       mobileScrollSupport: true,
+      useMouseEvents: !scrollableStage,
       swipeDistance: 30,
       clickEventForward: false,
       showPageCorners: true,
@@ -138,6 +140,7 @@ function ComicBookViewerInner({
     flip.on('flip', (e) => {
       currentIdxRef.current = e.data;
       setCurrentFlipIdx(e.data);
+      if (scrollableStage && stageRef.current) stageRef.current.scrollTop = 0;
     });
 
     pageFlipRef.current = flip;
@@ -149,7 +152,7 @@ function ComicBookViewerInner({
       pageFlipRef.current = null;
       if (hostEl) hostEl.innerHTML = '';
     };
-  }, [comic?.id, totalContentPages, stageSize.w, stageSize.h]);
+  }, [comic?.id, totalContentPages, stageSize.w, stageSize.h, theme]);
 
   const handleHostClick = (e) => {
     const zoomBtn = e.target?.closest?.('[data-zoom-url]');
@@ -231,7 +234,7 @@ function ComicBookViewerInner({
           </div>
 
           {/* Nội dung trang — bỏ nested scroll để GPU cache 1 layer mượt 60 FPS */}
-          <div className="flex-1 min-h-0 flex flex-col justify-center overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {isImagePage ? (
               <div className="h-full flex flex-col items-center justify-center gap-1">
                 <div className="relative w-full flex-1 min-h-0 rounded-xl overflow-hidden bg-[#FFF9F0] border border-[#593A47]/20 flex items-center justify-center">
@@ -379,10 +382,10 @@ function ComicBookViewerInner({
       <div
         ref={stageRef}
         onClick={handleHostClick}
-        className={`stf-book-stage flex-1 min-h-[420px] w-full rounded-2xl p-2 flex items-center justify-center overflow-hidden ${
+        className={`stf-book-stage flex-1 w-full rounded-2xl p-2 flex justify-center ${
           isDark
-            ? 'bg-slate-950/75 border border-slate-800'
-            : 'bg-[#F8EEF3] border-2 border-[#593A47]/20'
+            ? 'min-h-[420px] items-center overflow-hidden bg-slate-950/75 border border-slate-800'
+            : 'min-h-0 items-start overflow-y-auto overflow-x-hidden bg-[#F8EEF3] border-2 border-[#593A47]/20'
         }`}
       >
         <div ref={hostRef} className="flex items-center justify-center" />

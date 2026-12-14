@@ -394,10 +394,12 @@
     margin-bottom: 0.5rem !important;
   }
   .onboard-mood-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.45rem !important;
     margin-bottom: 0.5rem !important;
   }
   .onboard-mood-grid .mood-btn {
+    grid-column: span 1;
     padding: 0.4rem 0.25rem !important;
     gap: 0.2rem !important;
   }
@@ -415,7 +417,7 @@
   }
   .onboard-jar-card {
     padding: 0.65rem 1rem !important;
-    max-height: 94dvh !important;
+    max-height: calc(100dvh - 2rem);
     overflow-y: auto !important;
   }
   .onboard-jar-card h2 {
@@ -431,6 +433,15 @@
   }
   .onboard-letter-card {
     padding: 0.75rem 1rem !important;
+  }
+  .onboard-letter-header {
+    padding-bottom: 0.4rem;
+    margin-block: 0.25rem 0.5rem;
+  }
+  .onboard-letter-meta {
+    margin-top: 0.4rem;
+    padding-top: 0.4rem;
+    font-size: 0.8rem;
   }
   .onboard-letter-seal {
     position: static !important;
@@ -530,6 +541,16 @@
   }
 
   /* 4e. DailyComicModal Tab AI Biên Kịch gọn vừa 390px */
+  .fixed.inset-0 > .comic-reader-card.kawaii-card {
+    padding: 0 !important;
+    max-height: calc(100dvh - 2rem);
+  }
+  .comic-reader-card .comic-modal-header {
+    padding: 0.35rem 0.75rem;
+  }
+  .comic-reader-body {
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
   .comic-idea-form {
     padding: 0.65rem 0.9rem !important;
   }
@@ -695,6 +716,7 @@
   .baking-main-btn {
     padding: 0.35rem 0.5rem !important;
     font-size: 0.78rem !important;
+    line-height: 1.25 !important;
     border-width: 2px !important;
     box-shadow: 0 3px 0 #593A47 !important;
   }
@@ -713,7 +735,8 @@
     border-width: 2px !important;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
+    gap: 0.12rem !important;
   }
   .baking-tray-box > * + * {
     margin-top: 0.12rem !important;
@@ -730,13 +753,28 @@
     padding: 0.14rem 0.1rem !important;
     border-radius: 0.5rem !important;
     border-width: 1.5px !important;
+    line-height: 1;
   }
   .baking-tray-icon {
     font-size: 1.05rem !important;
+    line-height: 1 !important;
   }
   .baking-tray-name {
     font-size: 8.5px !important;
     margin-top: 0.06rem !important;
+  }
+
+  .star2048-layout {
+    gap: clamp(0.4rem, 2vw, 1rem);
+  }
+  .star2048-stats,
+  .star2048-controls {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .star2048-board {
+    flex-shrink: 0;
+    height: min(calc(100dvh - 5rem), 45vw);
   }
 
   /* 6. Mini-Game Đua Ván Trượt Mây: bỏ min-h-[300px] để hiện trọn đường đua + 2 nút Trái/Phải */
@@ -986,5 +1024,108 @@
   }
   .fixed.inset-0 > .kawaii-card textarea {
     max-height: 4.5rem !important;
+  }
+}
+
+@media (max-height: 350px) and (orientation: landscape) {
+  .onboard-mood-response {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .onboard-mood-response .onboard-mood-feedback {
+    margin-bottom: 0 !important;
+  }
+  .onboard-mood-response .shimmer-btn {
+    white-space: nowrap;
+  }
+  .onboard-mood-grid .mood-btn {
+    line-height: 1.1;
+  }
+  .onboard-mood-grid .mood-btn svg {
+    width: 1.9rem !important;
+    height: 1.9rem !important;
+  }
+  .onboard-mood-feedback p {
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+  .onboard-jar-art {
+    grid-area: jar;
+    margin-block: 0.25rem;
+  }
+  .onboard-jar-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-areas: "stock stock" "jar title" "jar action";
+    gap: 0.3rem 0.75rem;
+  }
+  .onboard-jar-stock {
+    grid-area: stock;
+    justify-self: center;
+  }
+  .onboard-jar-card h2 {
+    grid-area: title;
+    align-self: end;
+  }
+  .onboard-jar-card .shimmer-btn {
+    grid-area: action;
+    align-self: start;
+    justify-self: center;
+  }
+  .onboard-jar-card svg.drop-shadow-md {
+    height: clamp(5.5rem, 42dvh, 8.25rem) !important;
+  }
+  .baking-customer-section {
+    padding-top: 3.25rem !important;
+  }
+  .baking-oven-header {
+    gap: 0.25rem;
+  }
+  .baking-oven-status {
+    display: none;
+  }
+  .baking-oven-plate {
+    width: 100% !important;
+    height: clamp(2rem, 13dvh, 2.75rem) !important;
+  }
+  .baking-oven-chamber {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .baking-plate-stack > div {
+    min-height: 0;
+    padding-block: 0;
+    line-height: 1;
+  }
+  .baking-plate-stack > div:first-child {
+    font-size: 1rem;
+  }
+  .baking-heat-bar {
+    height: 0.875rem !important;
+  }
+  .baking-heat-bar span {
+    font-size: 0.5rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .baking-tray-box {
+    padding-block: 0.075rem !important;
+    gap: 1px !important;
+  }
+  .baking-tray-box > * + * {
+    margin-top: 0 !important;
+  }
+  .baking-trays-grid button {
+    padding-block: 0.075rem !important;
+    transform: none;
+  }
+  .baking-tray-icon {
+    font-size: 0.95rem !important;
+  }
+  .baking-tray-name {
+    margin-top: 0 !important;
   }
 }

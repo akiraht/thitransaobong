@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import MoodSmileSvg from './MoodSmileSvg';
 import CharacterAvatar from './CharacterAvatar';
 import ResidentAuthPanel from './ResidentAuthPanel';
@@ -78,7 +79,7 @@ export default function OnboardingModals({
   // BƯỚC 1: MODAL "NGÀY HÔM NAY CỦA BẠN THẾ NÀO?" (CÓ HIỆU ỨNG BÙNG NỔ ÁNH SAO THEO TÂM TRẠNG)
   if (step === 'mood') {
     return (
-      <div className="fixed inset-0 z-[999] bg-[#593A47]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div key="mood" className="fixed inset-0 z-[999] bg-[#593A47]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         {activeMoodCfg && <MagicalCelebrationParticles key={burstKey} count={16} />}
 
         <div
@@ -130,39 +131,35 @@ export default function OnboardingModals({
 
           {/* Sau khi chọn cảm xúc => Hiện hộp thoại lấp lánh & Nút "Mở hộp sao" phát sáng */}
           {activeMoodCfg && (
-            <div
-              key={activeMoodCfg.id}
-              className="p-4 sm:p-5 rounded-3xl bg-[#FFFDF7] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] mb-5 text-left modal-spring-enter"
-            >
-              <div className="flex items-start sm:items-center gap-3">
-                <div
-                  style={{ backgroundColor: activeMoodCfg.badgeBg }}
-                  className="w-12 h-12 rounded-2xl border-2 border-[#593A47] flex items-center justify-center text-2xl shrink-0 animate-bounce"
-                >
-                  {activeMoodCfg.emoji}
-                </div>
-                <div>
-                  <div className="text-xs sm:text-sm font-extrabold text-[#D9386A] mb-0.5">
-                    ✨ Bé Sao Bông đã nhận được tín hiệu ({activeMoodCfg.shortLabel}):
+            <div key={activeMoodCfg.id} className="onboard-mood-response">
+              <div className="onboard-mood-feedback p-4 sm:p-5 rounded-3xl bg-[#FFFDF7] border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] mb-5 text-left modal-spring-enter">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div
+                    style={{ backgroundColor: activeMoodCfg.badgeBg }}
+                    className="w-12 h-12 rounded-2xl border-2 border-[#593A47] flex items-center justify-center text-2xl shrink-0 animate-bounce"
+                  >
+                    {activeMoodCfg.emoji}
                   </div>
-                  <p className="text-sm sm:text-base font-extrabold text-[#593A47] leading-relaxed">
-                    {activeMoodCfg.dialogue}
-                  </p>
+                  <div>
+                    <div className="text-xs sm:text-sm font-extrabold text-[#D9386A] mb-0.5">
+                      ✨ Bé Sao Bông đã nhận được tín hiệu ({activeMoodCfg.shortLabel}):
+                    </div>
+                    <p className="text-sm sm:text-base font-extrabold text-[#593A47] leading-relaxed">
+                      {activeMoodCfg.dialogue}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {activeMoodCfg && (
-            <div className="flex justify-center modal-spring-enter">
-              <button
-                type="button"
-                onClick={onProceedToJarModal}
-                className="kawaii-btn shimmer-btn bg-gradient-to-r from-[#FF85A9] via-[#FFB3C6] to-[#FF85A9] text-[#593A47] font-extrabold text-base sm:text-lg px-9 py-3.5 flex items-center gap-2.5 shadow-[0_6px_0_#593A47]"
-              >
-                <span>🌟</span>
-                <span>Mở hộp sao</span>
-              </button>
+              <div className="flex justify-center modal-spring-enter">
+                <button
+                  type="button"
+                  onClick={onProceedToJarModal}
+                  className="kawaii-btn shimmer-btn bg-gradient-to-r from-[#FF85A9] via-[#FFB3C6] to-[#FF85A9] text-[#593A47] font-extrabold text-base sm:text-lg px-9 py-3.5 flex items-center gap-2.5 shadow-[0_6px_0_#593A47]"
+                >
+                  <span>🌟</span>
+                  <span>Mở hộp sao</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -173,13 +170,13 @@ export default function OnboardingModals({
   // BƯỚC 2: MODAL "HỘP NGÔI SAO HY VỌNG" (HIỆU ỨNG VÒNG HÀO QUANG PHÉP THUẬT XOAY & RÚT SAO GACHA)
   if (step === 'jar') {
     return (
-      <div className="fixed inset-0 z-[999] bg-[#593A47]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden">
+      <div key="jar" className="fixed inset-0 z-[999] bg-[#593A47]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden">
         <MagicalCelebrationParticles key={'jar-particles'} count={20} />
 
         <div className="onboard-jar-card kawaii-card w-full max-w-lg p-6 sm:p-8 bg-gradient-to-b from-[#FFFDF7] via-[#FFF5FA] to-[#E8F8FF] text-center relative modal-spring-enter flex flex-col items-center overflow-hidden">
 
 
-          <div className="inline-flex items-center gap-2 bg-[#FFF3B0] border-[3px] border-[#593A47] rounded-full px-4 py-1.5 shadow-[0_4px_0_#593A47] mb-2 relative z-10">
+          <div className="onboard-jar-stock inline-flex items-center gap-2 bg-[#FFF3B0] border-[3px] border-[#593A47] rounded-full px-4 py-1.5 shadow-[0_4px_0_#593A47] mb-2 relative z-10">
             <span className="text-lg">🌟</span>
             <span className="font-extrabold text-sm sm:text-base text-[#593A47]">
               Ngôi sao trong lọ:{' '}
@@ -192,7 +189,7 @@ export default function OnboardingModals({
           </h2>
 
           {/* LỌ SAO VỚI VÒNG HÀO QUANG PHÉP THUẬT XOAY PHÍA SAU */}
-          <div className="relative my-3 flex items-center justify-center">
+          <div className="onboard-jar-art relative my-3 flex items-center justify-center">
             {/* Vòng tia sáng phép thuật xoay tròn phía sau lọ sao */}
             <div className="pointer-events-none absolute w-72 h-72 rounded-full bg-gradient-to-tr from-[#FFE066]/45 via-[#FF85A9]/35 to-[#A8F0CB]/45 blur-xl animate-pulse" />
             <svg
@@ -307,6 +304,7 @@ export default function OnboardingModals({
   if (step === 'letter' && activeLetter) {
     return (
       <div
+        key="letter"
         onClick={(e) => {
           if (e.target === e.currentTarget) onCloseFlowAndUnlockTown();
         }}
@@ -330,7 +328,7 @@ export default function OnboardingModals({
             ✕
           </button>
 
-          <div className="flex items-center justify-between gap-2 pb-4 mb-5 mt-2 border-b-[2.5px] border-[#593A47]">
+          <div className="onboard-letter-header flex items-center justify-between gap-2 pb-4 mb-5 mt-2 border-b-[2.5px] border-[#593A47]">
             <div className="flex items-center gap-2.5">
               <div className="w-11 h-11 rounded-2xl bg-[#FFF3B0] border-[2.5px] border-[#593A47] flex items-center justify-center text-2xl shadow-[0_3px_0_#593A47] animate-bounce">
                 💌
@@ -361,7 +359,7 @@ export default function OnboardingModals({
             </blockquote>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold text-[#7D5867] mt-5 pt-3 border-t-2 border-dashed border-[#E5C5D2]">
+          <div className="onboard-letter-meta flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-extrabold text-[#7D5867] mt-5 pt-3 border-t-2 border-dashed border-[#E5C5D2]">
             <span>🕒 Mở lúc {activeLetter.timeStr} hôm nay</span>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[#593A47]">Người gửi: {activeLetter.sender || 'Người lạ'}</span>
@@ -419,14 +417,14 @@ export default function OnboardingModals({
         </div>
 
         {/* POPUP ĐĂNG NHẬP / ĐĂNG KÝ KHI BẤM "LƯU GIỮ" MÀ CHƯA ĐĂNG NHẬP */}
-        {showAuthPrompt && !isLoggedIn && (
+        {showAuthPrompt && !isLoggedIn && createPortal(
           <div
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowAuthPrompt(false);
             }}
             className="fixed inset-0 z-[1050] bg-[#593A47]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           >
-            <div className="onboard-auth-card kawaii-card w-full max-w-lg p-5 sm:p-6 bg-[#FFFDF9] relative pop-in my-auto space-y-3">
+            <div className="onboard-auth-card kawaii-card w-full max-w-lg max-h-full p-5 sm:p-6 bg-[#FFFDF9] relative pop-in flex flex-col gap-3">
               <button
                 type="button"
                 onClick={() => setShowAuthPrompt(false)}
@@ -435,7 +433,7 @@ export default function OnboardingModals({
               >
                 ✕
               </button>
-              <div className="flex items-center gap-2.5">
+              <div className="flex shrink-0 items-center gap-2.5 pr-9">
                 <span className="w-10 h-10 rounded-2xl bg-[#FFF3B0] border-2 border-[#593A47] flex items-center justify-center text-xl shadow-[0_3px_0_#593A47]">
                   🏡
                 </span>
@@ -449,25 +447,28 @@ export default function OnboardingModals({
                 </div>
               </div>
 
-              <ResidentAuthPanel
-                initialMode="login"
-                showBenefits={false}
-                guestActionLabel="Hoặc tiếp tục dạo chơi với tư cách Khách (chưa đăng nhập) →"
-                onGuestAction={() => {
-                  setShowAuthPrompt(false);
-                  onCloseFlowAndUnlockTown();
-                }}
-                onAuthSuccess={(user, mode) => {
-                  setShowAuthPrompt(false);
-                  onAuthSuccess?.(user, mode);
-                  if (activeLetter && !(savedStars || []).some((st) => st.id === activeLetter.id)) {
-                    onToggleSaveMemory?.(activeLetter);
-                  }
-                  onCloseFlowAndUnlockTown();
-                }}
-              />
+              <div className="min-h-0 overflow-y-auto pb-1">
+                <ResidentAuthPanel
+                  initialMode="login"
+                  showBenefits={false}
+                  guestActionLabel="Hoặc tiếp tục dạo chơi với tư cách Khách (chưa đăng nhập) →"
+                  onGuestAction={() => {
+                    setShowAuthPrompt(false);
+                    onCloseFlowAndUnlockTown();
+                  }}
+                  onAuthSuccess={(user, mode) => {
+                    setShowAuthPrompt(false);
+                    onAuthSuccess?.(user, mode);
+                    if (activeLetter && !(savedStars || []).some((st) => st.id === activeLetter.id)) {
+                      onToggleSaveMemory?.(activeLetter);
+                    }
+                    onCloseFlowAndUnlockTown();
+                  }}
+                />
+              </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     );

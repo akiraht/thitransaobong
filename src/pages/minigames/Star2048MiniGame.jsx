@@ -186,9 +186,9 @@ export default function Star2048MiniGame() {
       onRestart={handleRestart}
       themeBg="bg-gradient-to-br from-[#FEF3C7] via-[#FFE4EE] to-[#DDD6FE]"
     >
-      <div className="w-full h-full pt-12 sm:pt-16 pb-3 px-3 sm:px-6 flex items-center justify-center gap-4 sm:gap-8">
+      <div className="star2048-layout w-full h-full pt-12 sm:pt-16 pb-3 px-3 sm:px-6 flex items-center justify-center gap-4 sm:gap-8">
         {/* LEFT KAWAII HUD DOCK */}
-        <aside className="w-[155px] sm:w-[200px] shrink-0 p-3 sm:p-4 rounded-3xl bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col gap-2.5 text-center">
+        <aside className="star2048-stats w-[155px] sm:w-[200px] shrink-0 p-3 sm:p-4 rounded-3xl bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_6px_0_#593A47] flex flex-col gap-2.5 text-center">
           <div className="px-2.5 py-1.5 rounded-2xl bg-[#FEF3C7] border-2 border-[#593A47]">
             <div className="text-[10px] font-black text-[#D97706] uppercase">Điểm số</div>
             <div className="text-lg sm:text-2xl font-black text-[#593A47]">{score}</div>
@@ -206,7 +206,7 @@ export default function Star2048MiniGame() {
         <div
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
-          className="p-2.5 sm:p-3.5 rounded-[1.75rem] bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_8px_0_#593A47] touch-none aspect-square h-[min(82dvh,520px)] max-w-full"
+          className="star2048-board p-2.5 sm:p-3.5 rounded-[1.75rem] bg-white/90 backdrop-blur-sm border-[3px] border-[#593A47] shadow-[0_8px_0_#593A47] touch-none aspect-square h-[min(82dvh,520px)] max-w-full"
         >
           <div className="grid grid-cols-4 grid-rows-4 gap-2 w-full h-full">
             {grid.flat().map((val, idx) => {
@@ -230,7 +230,7 @@ export default function Star2048MiniGame() {
         </div>
 
         {/* RIGHT D-PAD CẢM ỨNG */}
-        <div className="w-[140px] sm:w-[175px] shrink-0 grid grid-cols-3 gap-1.5 sm:gap-2">
+        <div className="star2048-controls w-[140px] sm:w-[175px] shrink-0 grid grid-cols-3 gap-1.5 sm:gap-2">
           <div />
           <button
             type="button"

@@ -174,21 +174,36 @@ export default function DailyComicModal({
         className={`kawaii-card flex flex-col bg-[#FFFDF9] overflow-hidden relative pop-in my-auto ${
           view === 'reader'
             ? isExpanded
-              ? 'w-[95vw] h-[95dvh] max-w-none max-h-[95dvh]'
-              : 'w-full max-w-5xl h-[88dvh] max-h-[88dvh]'
+              ? 'comic-reader-card w-[95vw] h-[95dvh] max-w-none max-h-[95dvh]'
+              : 'comic-reader-card w-full max-w-5xl h-[88dvh] max-h-[88dvh]'
             : 'w-full max-w-xl max-h-[94dvh]'
         }`}
       >
         {/* HEADER */}
-        <div className="px-4 py-3 bg-gradient-to-r from-[#F3E8FF] via-[#FFE4EE] to-[#FFF4BD] border-b-[3px] border-[#593A47] flex items-center justify-between gap-2 shrink-0">
+        <div className="comic-modal-header px-4 py-3 bg-gradient-to-r from-[#F3E8FF] via-[#FFE4EE] to-[#FFF4BD] border-b-[3px] border-[#593A47] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xl shrink-0">📖</span>
+            {view === 'reader' ? (
+              <button
+                type="button"
+                aria-label="Về Tủ Truyện"
+                title="Về Tủ Truyện"
+                onClick={() => {
+                  setIsExpanded(false);
+                  setView('shelf');
+                }}
+                className="w-8 h-8 rounded-full bg-white border-2 border-[#593A47] shrink-0"
+              >
+                ⬅️
+              </button>
+            ) : <span className="text-xl shrink-0">📖</span>}
             <div className="min-w-0 text-left">
               <h3 className="text-sm sm:text-base font-black text-[#593A47] truncate">
-                Tủ Truyện Tranh Thị Trấn
+                {view === 'reader' ? activeComic?.title : 'Tủ Truyện Tranh Thị Trấn'}
               </h3>
               <p className="text-[11px] font-bold text-[#7D5867] truncate">
-                Đã sưu tầm {collectedComics.length} tập • Truyện mới mỗi ngày
+                {view === 'reader'
+                  ? `${activeComic?.pages?.length || 0} trang • ${activeComic?.author || 'Ban Biên Tập Thị Trấn'}`
+                  : `Đã sưu tầm ${collectedComics.length} tập • Truyện mới mỗi ngày`}
               </p>
             </div>
           </div>
@@ -374,23 +389,7 @@ export default function DailyComicModal({
 
         {/* 3. TRÌNH ĐỌC SÁCH TRUYỆN MỞ ĐÔI (StPageFlip) */}
         {view === 'reader' && (
-          <div className="p-3 sm:p-4 flex flex-col gap-2.5 flex-1 min-h-0 overflow-hidden">
-            <div className="flex items-center justify-between gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsExpanded(false);
-                  setView('shelf');
-                }}
-                className="text-xs font-black text-[#7D5867] hover:text-[#593A47] flex items-center gap-1"
-              >
-                ⬅️ Về Tủ Truyện
-              </button>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF3B0] border-2 border-[#593A47] text-[11px] font-black text-[#593A47]">
-                📖 {activeComic?.pages?.length || 0} trang • {activeComic?.author}
-              </span>
-            </div>
-
+          <div className="comic-reader-body p-3 sm:p-4 flex flex-col flex-1 min-h-0 overflow-hidden">
             <ComicBookViewer
               comic={activeComic}
               theme="light"
