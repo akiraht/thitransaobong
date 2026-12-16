@@ -15,10 +15,17 @@ const DAILY_PLAYS_KEY = 'TTSB_MINIGAME_PLAYS_V1';
 const UNLOCKED_GAMES_KEY = 'TTSB_UNLOCKED_MINIGAMES_V1';
 
 export const STAR_WALLET_UPDATED_EVENT = 'ttsb:stars-updated';
+export const MINIGAME_STATE_UPDATED_EVENT = 'ttsb:minigame-state-updated';
 
 function emitStarWalletUpdated() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(STAR_WALLET_UPDATED_EVENT));
+  }
+}
+
+function emitMiniGameStateUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(MINIGAME_STATE_UPDATED_EVENT));
   }
 }
 
@@ -39,6 +46,17 @@ export function getStarBalance() {
   } catch {
     return 100;
   }
+}
+
+export function setStarBalance(amount) {
+  const next = Math.max(0, Math.floor(Number(amount) || 0));
+  try {
+    localStorage.setItem(STAR_WALLET_KEY, String(next));
+  } catch {
+    // ignore
+  }
+  emitStarWalletUpdated();
+  return next;
 }
 
 export function addStars(amount) {
@@ -112,6 +130,23 @@ function saveTodayPlayStore(store) {
   } catch {
     // ignore
   }
+  emitMiniGameStateUpdated();
+}
+
+export function getTodayPlayStoreSnapshot() {
+  return loadTodayPlayStore();
+}
+
+export function hydrateTodayPlayStore(gamesMap, dateKey = getTodayDateString()) {
+  if (!gamesMap || typeof gamesMap !== 'object') return loadTodayPlayStore();
+  const next = { dateKey, games: gamesMap };
+  try {
+    localStorage.setItem(DAILY_PLAYS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitMiniGameStateUpdated();
+  return next;
 }
 
 export function getDailyPlayInfo(gameId) {
@@ -207,6 +242,22 @@ function loadPurchasedUnlocks() {
   }
 }
 
+export function getPurchasedMiniGameUnlocks() {
+  return loadPurchasedUnlocks();
+}
+
+export function hydratePurchasedMiniGameUnlocks(ids) {
+  if (!Array.isArray(ids)) return loadPurchasedUnlocks();
+  const clean = Array.from(new Set(ids.filter((id) => typeof id === 'string' && id.trim())));
+  try {
+    localStorage.setItem(UNLOCKED_GAMES_KEY, JSON.stringify(clean));
+  } catch {
+    // ignore
+  }
+  emitMiniGameStateUpdated();
+  return clean;
+}
+
 export function isMiniGameUnlocked(game, badgeCount = getStoredBadgeCount()) {
   if (!game) return false;
   const reqBadges = Number(game.unlockBadges) || 0;
@@ -240,6 +291,7 @@ export function unlockMiniGameWithStars(game) {
     } catch {
       // ignore
     }
+    emitMiniGameStateUpdated();
   }
   return { ok: true, cost, balance: spend.balance };
 }

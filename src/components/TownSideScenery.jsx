@@ -488,19 +488,20 @@ export default function TownSideScenery({ currentMapId = 'map_hope_hill' }) {
         >
           <button
             type="button"
+            data-world-interactive="true"
             onClick={() => handlePetClick(pet)}
             title={`${pet.name} — Chạm để nựng bé!`}
             className="group relative flex flex-col items-center focus:outline-none cursor-pointer"
           >
             {activePetBubble === pet.id && (
-              <div className="absolute -top-11 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-2xl bg-white/95 border-2 border-[#593A47] shadow-[0_3px_0_#593A47] text-[10px] sm:text-xs font-extrabold text-[#593A47] whitespace-nowrap pop-in z-30">
+              <div className="pointer-events-none absolute -top-11 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-2xl bg-white/95 border-2 border-[#593A47] shadow-[0_3px_0_#593A47] text-[10px] sm:text-xs font-extrabold text-[#593A47] whitespace-nowrap pop-in z-30">
                 {pet.sound}
               </div>
             )}
             <div className={pet.animClass}>
               <KawaiiAnimalSvg type={pet.type} />
             </div>
-            <span className="-mt-1 px-2 py-0.5 rounded-full bg-white/90 border border-[#593A47] text-[9px] font-extrabold text-[#593A47] opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-sm">
+            <span className="pointer-events-none -mt-1 px-2 py-0.5 rounded-full bg-white/90 border border-[#593A47] text-[9px] font-extrabold text-[#593A47] opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-sm">
               🐾 {pet.name}
             </span>
           </button>

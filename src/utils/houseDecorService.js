@@ -100,3 +100,15 @@ export function equipHouseDecorItem(slotId, itemId) {
   });
   return { ok: true, state: next };
 }
+
+export function hydrateHouseDecorState(cloudDecor) {
+  if (!cloudDecor || typeof cloudDecor !== 'object') return loadHouseDecorState();
+  const next = {
+    ownedIds: Array.isArray(cloudDecor.ownedIds) ? Array.from(new Set(cloudDecor.ownedIds)) : [],
+    equipped: {
+      ...DEFAULT_DECOR_STATE.equipped,
+      ...(cloudDecor.equipped && typeof cloudDecor.equipped === 'object' ? cloudDecor.equipped : {}),
+    },
+  };
+  return saveHouseDecorState(next);
+}

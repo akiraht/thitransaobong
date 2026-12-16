@@ -60,9 +60,29 @@ import {
   updateUserProfileInfo,
   checkCurrentUserBlocked,
   ensureSeedTestAccounts,
+  logoutUserAccount,
 } from './utils/userAuthService';
 import { consumePendingMiniGameRewards } from './config/minigamesConfig';
-import { syncBadgeCountToStorage, addStars } from './utils/miniGameEconomy';
+import {
+  syncBadgeCountToStorage,
+  addStars,
+  STAR_WALLET_UPDATED_EVENT,
+  MINIGAME_STATE_UPDATED_EVENT,
+} from './utils/miniGameEconomy';
+import { DECOR_UPDATED_EVENT } from './utils/houseDecorService';
+import {
+  isSupabaseConfigured,
+  fetchApprovedComicsFromCloud,
+  fetchApprovedWishesFromCloud,
+  insertWishToCloud,
+} from './services/supabaseClient';
+import {
+  canSyncWithCloud,
+  hasMeaningfulCloudProgress,
+  pushResidentSnapshotToCloud,
+  pullResidentSnapshotFromCloud,
+  hydrateLocalStoresFromCloud,
+} from './services/cloudSyncService';
 
 export default function App() {
   const quotesByMood = useMemo(() => buildQuotesDatabase(), []);
@@ -116,7 +136,22 @@ export default function App() {
   const [adminComics, setAdminComics] = useState([]);
 
   useEffect(() => {
-    getAllAdminComics().then((list) => setAdminComics(list));
+    getAllAdminComics().then((localList) => {
+      setAdminComics(localList);
+      if (isSupabaseConfigured) {
+        fetchApprovedComicsFromCloud().then((cloudList) => {
+          if (!Array.isArray(cloudList) || cloudList.length === 0) return;
+          setAdminComics((prev) => {
+            const byId = new Map();
+            cloudList.forEach((c) => byId.set(c.id, c));
+            (prev || []).forEach((c) => {
+              if (!byId.has(c.id)) byId.set(c.id, c);
+            });
+            return Array.from(byId.values());
+          });
+        });
+      }
+    });
   }, []);
   const [hasReadTodayComic, setHasReadTodayComic] = useState(() => {
     try {
@@ -150,6 +185,9 @@ export default function App() {
 
   const toastTimeoutRef = useRef(null);
   const sleepTimeoutRef = useRef(null);
+  const cloudSyncTimerRef = useRef(null);
+  const suppressCloudPushRef = useRef(false);
+  const cloudSyncPayloadRef = useRef({});
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -1042,9 +1080,147 @@ export default function App() {
     }
   };
 
+  const applyCloudSnapshotToLocal = ({ profile, dailyProgress }) => {
+    if (!profile && !dailyProgress) return;
+    suppressCloudPushRef.current = true;
+    const todayKey = getTodayDateString();
+    hydrateLocalStoresFromCloud({ profile, dailyProgress, dateKey: todayKey });
+
+    if (profile) {
+      updateResident((prev) => ({
+        ...prev,
+        username: profile.username || prev.username,
+        nickname: profile.nickname || profile.username || prev.nickname,
+        avatarChoice: profile.avatar_choice || prev.avatarChoice || 'user_character',
+        townHearts:
+          typeof profile.town_hearts === 'number' ? profile.town_hearts : prev.townHearts,
+        exploredActionsCount:
+          typeof profile.minigame_stats?.exploredActionsCount === 'number'
+            ? profile.minigame_stats.exploredActionsCount
+            : prev.exploredActionsCount,
+        claimedDailyRewards: Array.isArray(profile.explored_actions)
+          ? profile.explored_actions
+          : prev.claimedDailyRewards,
+        savedStars: Array.isArray(profile.saved_stars) ? profile.saved_stars : prev.savedStars,
+        moodCalendar: Array.isArray(profile.mood_calendar)
+          ? profile.mood_calendar
+          : prev.moodCalendar,
+        likedWishIds: Array.isArray(profile.liked_wish_ids)
+          ? profile.liked_wish_ids
+          : prev.likedWishIds,
+      }));
+      if (profile.nickname || profile.username) {
+        setNickname(profile.nickname || profile.username);
+      }
+      if (Array.isArray(profile.collected_comics) && profile.collected_comics.length > 0) {
+        setCollectedComics(profile.collected_comics);
+        saveCollectedComics(profile.collected_comics);
+      }
+    }
+
+    if (profile || dailyProgress) {
+      setDailyQuestsState((prev) => {
+        const completedIds = new Set(
+          Array.isArray(dailyProgress?.completed_quest_ids)
+            ? dailyProgress.completed_quest_ids
+            : []
+        );
+        const nextQuests = (prev?.quests || []).map((q) =>
+          completedIds.has(q.id) ? { ...q, done: true } : q
+        );
+        return {
+          ...prev,
+          quests: nextQuests,
+          dailyBoxClaimed:
+            typeof dailyProgress?.reward_claimed === 'boolean'
+              ? dailyProgress.reward_claimed
+              : prev.dailyBoxClaimed,
+          dailyStreak:
+            typeof profile?.daily_streak === 'number' ? profile.daily_streak : prev.dailyStreak,
+          totalQuestsCompleted:
+            typeof profile?.total_quests_completed === 'number'
+              ? profile.total_quests_completed
+              : prev.totalQuestsCompleted,
+          lastStreakDate: profile?.last_streak_date || prev.lastStreakDate,
+        };
+      });
+    }
+
+    if (dailyProgress?.inworld_quests && dailyProgress.inworld_quests.dateKey === todayKey) {
+      setInWorldQuests(dailyProgress.inworld_quests);
+      saveDailyInWorldQuests(dailyProgress.inworld_quests);
+    }
+
+    setTimeout(() => {
+      suppressCloudPushRef.current = false;
+    }, 600);
+  };
+
+  // Giữ snapshot mới nhất trong ref để các event từ localStorage (Ví Sao / Decor / Mini-Game) đẩy lên Cloud chính xác
+  cloudSyncPayloadRef.current = {
+    resident,
+    residentStats,
+    dailyQuestsState,
+    inWorldQuests,
+    collectedComics,
+  };
+
+  const scheduleCloudPush = () => {
+    if (suppressCloudPushRef.current) return;
+    if (!canSyncWithCloud(cloudSyncPayloadRef.current.resident)) return;
+    if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
+    cloudSyncTimerRef.current = setTimeout(() => {
+      pushResidentSnapshotToCloud(cloudSyncPayloadRef.current).catch(() => {});
+    }, 1800);
+  };
+
+  useEffect(() => {
+    scheduleCloudPush();
+  }, [resident, dailyQuestsState, inWorldQuests, collectedComics]);
+
+  useEffect(() => {
+    const onExternalStoreChanged = () => scheduleCloudPush();
+    window.addEventListener(STAR_WALLET_UPDATED_EVENT, onExternalStoreChanged);
+    window.addEventListener(DECOR_UPDATED_EVENT, onExternalStoreChanged);
+    window.addEventListener(MINIGAME_STATE_UPDATED_EVENT, onExternalStoreChanged);
+    return () => {
+      window.removeEventListener(STAR_WALLET_UPDATED_EVENT, onExternalStoreChanged);
+      window.removeEventListener(DECOR_UPDATED_EVENT, onExternalStoreChanged);
+      window.removeEventListener(MINIGAME_STATE_UPDATED_EVENT, onExternalStoreChanged);
+      if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     fetchClientIp().catch(() => {});
     ensureSeedTestAccounts().catch(() => {});
+
+    // Đồng bộ lời chúc cộng đồng đã duyệt & hồ sơ cư dân từ Supabase khi mở app
+    if (isSupabaseConfigured) {
+      fetchApprovedWishesFromCloud()
+        .then((cloudWishes) => {
+          if (!Array.isArray(cloudWishes) || cloudWishes.length === 0) return;
+          updateState((prev) => {
+            const byId = new Map();
+            cloudWishes.forEach((w) => byId.set(w.id, w));
+            (prev.sheetWishes || []).forEach((w) => {
+              if (!byId.has(w.id)) byId.set(w.id, w);
+            });
+            return { ...prev, sheetWishes: Array.from(byId.values()) };
+          });
+        })
+        .catch(() => {});
+
+      if (canSyncWithCloud(resident)) {
+        pullResidentSnapshotFromCloud()
+          .then(({ profile, dailyProgress }) => {
+            if (hasMeaningfulCloudProgress(profile) || dailyProgress) {
+              applyCloudSnapshotToLocal({ profile, dailyProgress });
+            }
+          })
+          .catch(() => {});
+      }
+    }
 
     // Nhận phần thưởng Mini-Game nếu người chơi vừa thắng và quay về thị trấn
     const pendingRewards = consumePendingMiniGameRewards();
@@ -1065,8 +1241,7 @@ export default function App() {
 
   const handleAuthSuccess = (user, mode) => {
     if (!user) return;
-    updateResident((prev) => ({
-      ...prev,
+    const nextResidentPatch = {
       isLoggedIn: true,
       userId: user.id,
       username: user.username,
@@ -1077,7 +1252,11 @@ export default function App() {
       testPresetType: user.presetType || null,
       testPresetStats: user.presetStats || null,
       avatarChoice:
-        user.presetType === 'basic' ? 'user_character' : prev.avatarChoice || 'user_character',
+        user.presetType === 'basic' ? 'user_character' : resident.avatarChoice || 'user_character',
+    };
+    updateResident((prev) => ({
+      ...prev,
+      ...nextResidentPatch,
     }));
     setNickname(user.username);
     showToast(
@@ -1089,6 +1268,24 @@ export default function App() {
             ? `🌱 Đã đăng nhập tài khoản Test Cơ Bản "${user.username}" (LV.0 • 0 Huy hiệu)!`
             : `🏡 Chào mừng "${user.username}" trở lại Thị Trấn Sao Bông!`
     );
+
+    // Đồng bộ 2 chiều với Supabase (nếu tài khoản đã xác thực Cloud)
+    if (user.cloudSynced && isSupabaseConfigured && !user.presetType) {
+      pullResidentSnapshotFromCloud()
+        .then(({ profile, dailyProgress }) => {
+          if (mode !== 'register' && (hasMeaningfulCloudProgress(profile) || dailyProgress)) {
+            applyCloudSnapshotToLocal({ profile, dailyProgress });
+            showToast(`☁️ Đã đồng bộ dữ liệu Ngôi Nhà của "${user.username}" từ đám mây!`);
+          } else {
+            // Tài khoản mới đăng ký hoặc lần đầu di trú từ localStorage -> đẩy tiến độ hiện có lên Cloud
+            pushResidentSnapshotToCloud({
+              ...cloudSyncPayloadRef.current,
+              resident: { ...cloudSyncPayloadRef.current.resident, ...nextResidentPatch },
+            }).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const handleUpdateProfileInfo = ({ email, phone, birthday }) => {
@@ -1239,6 +1436,10 @@ export default function App() {
       ...prev,
       mySentWishes: [newWishRow, ...(prev.mySentWishes || [])]
     }));
+
+    if (canSyncWithCloud(resident)) {
+      insertWishToCloud(newWishRow).catch(() => {});
+    }
 
     if (GOOGLE_SHEET_SCRIPT_URL && GOOGLE_SHEET_SCRIPT_URL.startsWith('http')) {
       fetch(GOOGLE_SHEET_SCRIPT_URL, {
@@ -1607,14 +1808,15 @@ export default function App() {
           setResidentTab={setResidentTab}
           onAuthSuccess={handleAuthSuccess}
           onUpdateProfileInfo={handleUpdateProfileInfo}
-          onLogout={() =>
+          onLogout={() => {
+            logoutUserAccount().catch(() => {});
             updateResident((prev) => ({
               ...prev,
               isLoggedIn: false,
               testPresetType: null,
               testPresetStats: null,
-            }))
-          }
+            }));
+          }}
           onToggleSaveMemory={handleToggleSaveMemory}
           onSelectAvatar={(avatarId, skinName) => {
             updateResident((prev) => ({

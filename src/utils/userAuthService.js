@@ -1,4 +1,13 @@
 import { SafeStorage } from './storage';
+import {
+  isSupabaseConfigured,
+  signUpResidentOnCloud,
+  signInResidentOnCloud,
+  changeCloudPassword,
+  signOutFromCloud,
+  checkClientBlockedOnCloud,
+  fetchMyProfileFromCloud,
+} from '../services/supabaseClient';
 
 export const USER_ACCOUNTS_KEY = 'TTSB_USER_ACCOUNTS_V1';
 export const BLOCKED_IPS_KEY = 'TTSB_BLOCKED_IPS_V1';
@@ -464,30 +473,67 @@ export async function registerUserAccount({ username, password }) {
   }
 
   const ip = await fetchClientIp();
+  const { deviceId, deviceLabel, userAgent } = getDeviceInfo();
   const blockCheck = checkCurrentUserBlocked(cleanUsername);
   if (blockCheck.isBlocked) {
     return { ok: false, error: `🚫 Không thể đăng ký: ${blockCheck.reason}` };
   }
 
+  if (isSupabaseConfigured) {
+    const cloudBlock = await checkClientBlockedOnCloud(deviceId, ip);
+    if (cloudBlock.isBlocked) {
+      return { ok: false, error: `🚫 Không thể đăng ký: ${cloudBlock.reason}` };
+    }
+  }
+
   const users = loadUserAccounts();
   const lower = cleanUsername.toLowerCase();
-  if (users.some((u) => u.usernameLower === lower)) {
+
+  let cloudUserId = null;
+  let cloudSynced = false;
+
+  if (isSupabaseConfigured) {
+    const signUpRes = await signUpResidentOnCloud({ username: cleanUsername, password });
+    if (!signUpRes.ok && !signUpRes.networkError) {
+      const msgLower = String(signUpRes.error || '').toLowerCase();
+      if (msgLower.includes('already registered') || msgLower.includes('already exists')) {
+        return {
+          ok: false,
+          error: 'Tên đăng nhập này đã có cư dân sử dụng rồi. Bạn chọn tên khác hoặc chuyển sang Đăng nhập nhé!',
+        };
+      }
+      return {
+        ok: false,
+        error: `Không thể đăng ký tài khoản Cloud: ${signUpRes.error}`,
+      };
+    }
+    if (signUpRes.ok && signUpRes.needsEmailConfirm) {
+      return {
+        ok: false,
+        error: 'Supabase đang bật xác minh Email. Quản trị viên hãy tắt "Confirm email" trong Authentication → Providers → Email nhé!',
+      };
+    }
+    if (signUpRes.ok && signUpRes.user?.id) {
+      cloudUserId = signUpRes.user.id;
+      cloudSynced = true;
+    }
+  } else if (users.some((u) => u.usernameLower === lower)) {
     return {
       ok: false,
       error: 'Tên đăng nhập này đã có cư dân sử dụng rồi. Bạn chọn tên khác hoặc chuyển sang Đăng nhập nhé!',
     };
   }
 
-  const { deviceId, deviceLabel, userAgent } = getDeviceInfo();
   const salt = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   const passwordHash = await hashPassword(password, salt);
   const nowIso = new Date().toISOString();
 
   const newUser = {
-    id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    id: cloudUserId || `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     username: cleanUsername,
     usernameLower: lower,
     role: 'user',
+    cloudSynced,
     salt,
     passwordHash,
     email: '',
@@ -504,8 +550,9 @@ export async function registerUserAccount({ username, password }) {
     blockReason: '',
   };
 
-  saveUserAccounts([newUser, ...users]);
-  return { ok: true, user: newUser };
+  const filteredUsers = users.filter((u) => u.usernameLower !== lower);
+  saveUserAccounts([newUser, ...filteredUsers]);
+  return { ok: true, user: newUser, cloudSynced };
 }
 
 /**
@@ -527,6 +574,7 @@ export async function loginUserAccount({ username, password }) {
   }
 
   const ip = await fetchClientIp();
+  const { deviceId, deviceLabel, userAgent } = getDeviceInfo();
   const blockCheck = checkCurrentUserBlocked(cleanUsername);
   if (blockCheck.isBlocked) {
     return { ok: false, error: `🚫 Không thể đăng nhập: ${blockCheck.reason}` };
@@ -535,24 +583,99 @@ export async function loginUserAccount({ username, password }) {
   const users = loadUserAccounts();
   const lower = cleanUsername.toLowerCase();
   const idx = users.findIndex((u) => u.usernameLower === lower);
-  if (idx === -1) {
+  const localTarget = idx !== -1 ? users[idx] : null;
+  const isLocalTestPreset = Boolean(localTarget?.isTestPreset);
+
+  // 1. Ưu tiên đăng nhập qua Supabase Auth (trừ 2 tài khoản Test Preset chạy cục bộ)
+  if (isSupabaseConfigured && !isLocalTestPreset) {
+    const cloudBlock = await checkClientBlockedOnCloud(deviceId, ip);
+    if (cloudBlock.isBlocked) {
+      return { ok: false, error: `🚫 Không thể đăng nhập: ${cloudBlock.reason}` };
+    }
+
+    let cloudRes = await signInResidentOnCloud({ username: cleanUsername, password: pwd });
+
+    // Nếu tài khoản từng tạo local trước khi bật Cloud -> tự động di trú lên Supabase Auth
+    if (!cloudRes.ok && !cloudRes.networkError && localTarget) {
+      const candidateHash = await hashPassword(pwd, localTarget.salt);
+      if (candidateHash === localTarget.passwordHash) {
+        const migrateRes = await signUpResidentOnCloud({ username: cleanUsername, password: pwd });
+        if (migrateRes.ok && migrateRes.user?.id) {
+          cloudRes = migrateRes;
+        }
+      }
+    }
+
+    if (cloudRes.ok && cloudRes.user?.id) {
+      const cloudProfile = await fetchMyProfileFromCloud();
+      if (cloudProfile?.role === 'admin') {
+        await signOutFromCloud();
+        return {
+          ok: false,
+          error: '🚫 Tài khoản Quản trị viên không được phép sử dụng trong ứng dụng cư dân!',
+        };
+      }
+      if (cloudProfile?.is_blocked) {
+        await signOutFromCloud();
+        return {
+          ok: false,
+          error: `🚫 Tài khoản của bạn đã bị tạm khóa: ${cloudProfile.block_reason || 'Vi phạm quy định cộng đồng'}`,
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      const salt = localTarget?.salt || `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      const passwordHash = localTarget?.passwordHash || (await hashPassword(pwd, salt));
+      const syncedUser = {
+        ...(localTarget || {}),
+        id: cloudRes.user.id,
+        username: cloudProfile?.username || cleanUsername,
+        usernameLower: lower,
+        role: 'user',
+        cloudSynced: true,
+        salt,
+        passwordHash,
+        lastIp: ip,
+        ip: localTarget?.ip || ip,
+        deviceId,
+        deviceLabel,
+        userAgent,
+        createdAt: localTarget?.createdAt || nowIso,
+        lastLoginAt: nowIso,
+        blocked: false,
+        blockReason: '',
+      };
+
+      const filtered = users.filter((u) => u.usernameLower !== lower);
+      saveUserAccounts([syncedUser, ...filtered]);
+      return { ok: true, user: syncedUser, cloudProfile, cloudSynced: true };
+    }
+
+    if (!cloudRes.networkError) {
+      return {
+        ok: false,
+        error: 'Tên đăng nhập hoặc mật khẩu chưa chính xác. Bạn thử kiểm tra lại nhé!',
+      };
+    }
+  }
+
+  // 2. Fallback đăng nhập local (khi offline, chưa cấu hình Supabase, hoặc dùng tài khoản Test Preset)
+  if (!localTarget) {
     return {
       ok: false,
       error: 'Không tìm thấy tài khoản này. Bạn hãy kiểm tra lại tên hoặc bấm "Đăng ký cư dân" nhé!',
     };
   }
 
-  const target = users[idx];
-  const candidateHash = await hashPassword(pwd, target.salt);
-  if (candidateHash !== target.passwordHash) {
+  const candidateHash = await hashPassword(pwd, localTarget.salt);
+  if (candidateHash !== localTarget.passwordHash) {
     return { ok: false, error: 'Mật khẩu chưa chính xác. Bạn thử nhập lại nhé!' };
   }
 
-  const { deviceId, deviceLabel, userAgent } = getDeviceInfo();
   const updatedUser = {
-    ...target,
+    ...localTarget,
     lastIp: ip,
-    ip: target.ip || ip,
+    ip: localTarget.ip || ip,
     deviceId,
     deviceLabel,
     userAgent,
@@ -562,7 +685,7 @@ export async function loginUserAccount({ username, password }) {
   nextUsers[idx] = updatedUser;
   saveUserAccounts(nextUsers);
 
-  return { ok: true, user: updatedUser };
+  return { ok: true, user: updatedUser, cloudSynced: false };
 }
 
 /**
@@ -615,6 +738,14 @@ export async function changeUserPassword(username, currentPassword, newPassword)
 
   const newSalt = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   const newHash = await hashPassword(newPassword, newSalt);
+
+  if (isSupabaseConfigured && !target.isTestPreset) {
+    const cloudPwdRes = await changeCloudPassword(newPassword);
+    if (!cloudPwdRes.ok && !cloudPwdRes.networkError) {
+      return { ok: false, error: `Không thể đổi mật khẩu trên Cloud: ${cloudPwdRes.error}` };
+    }
+  }
+
   const next = [...users];
   next[idx] = {
     ...target,
@@ -623,5 +754,10 @@ export async function changeUserPassword(username, currentPassword, newPassword)
     updatedAt: new Date().toISOString(),
   };
   saveUserAccounts(next);
+  return { ok: true };
+}
+
+export async function logoutUserAccount() {
+  await signOutFromCloud();
   return { ok: true };
 }

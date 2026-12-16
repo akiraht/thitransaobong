@@ -392,22 +392,34 @@ export default function TownStreetScene({
 
   // --- VIRTUAL JOYSTICK (GIỮ NGÓN TAY / GIỮ CHUỘT KÉO DI CHUYỂN NHƯ GAME MOBILE) ---
   const JOYSTICK_MAX_RADIUS = 44;
+  const WORLD_DRAG_THRESHOLD = 8;
   const joystickVectorRef = useRef({ vx: 0, vy: 0 });
+  const containerRef = useRef(null);
+  const suppressClickUntilRef = useRef(0);
   const [townOverlayHost, setTownOverlayHost] = useState(null);
   const [joystickUi, setJoystickUi] = useState(null); // { originX, originY, dx, dy }
   const pointerStateRef = useRef({
     active: false,
+    pending: false,
     pointerId: null,
     startX: 0,
     startY: 0,
+    dragged: false,
   });
 
-  const isInteractiveTarget = (target) => {
+  const handleContainerRef = useCallback((node) => {
+    containerRef.current = node;
+    setTownOverlayHost(node);
+  }, []);
+
+  // Chỉ chặn Joystick khi chạm đúng nút HUD cố định, modal, link hoặc ô nhập liệu.
+  // Các vật thể nằm trên bản đồ (data-world-interactive="true") vẫn cho phép kéo Joystick khi di chuyển >= 8px.
+  const isHudControlTarget = (target) => {
     if (!target || typeof target.closest !== 'function') return true;
+    const btn = target.closest('button');
+    if (btn && btn.dataset.worldInteractive !== 'true') return true;
     return Boolean(
-      target.closest('button') ||
       target.closest('nav') ||
-      target.closest('.dialogue-box') ||
       target.closest('.kawaii-card') ||
       target.closest('a') ||
       target.closest('input') ||
@@ -416,9 +428,26 @@ export default function TownStreetScene({
     );
   };
 
+  const isWorldInteractiveTarget = (target) => {
+    if (!target || typeof target.closest !== 'function') return false;
+    return Boolean(target.closest('[data-world-interactive="true"]'));
+  };
+
+  const clampJoystickOrigin = (x, y) => {
+    const pad = 48;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+    return {
+      x: Math.max(pad, Math.min(vw - pad, x)),
+      y: Math.max(pad, Math.min(vh - pad, y)),
+    };
+  };
+
   const resetJoystick = useCallback(() => {
     pointerStateRef.current.active = false;
+    pointerStateRef.current.pending = false;
     pointerStateRef.current.pointerId = null;
+    pointerStateRef.current.dragged = false;
     joystickVectorRef.current = { vx: 0, vy: 0 };
     setJoystickUi(null);
   }, []);
@@ -429,21 +458,73 @@ export default function TownStreetScene({
     }
   }, [isMovementLocked, resetJoystick]);
 
+  // Reset joystick sạch khi chuyển map
+  useEffect(() => {
+    resetJoystick();
+  }, [currentMapId, resetJoystick]);
+
+  // Dự phòng bắt pointerup/pointercancel/blur toàn cục (tránh kẹt trên iOS Safari / Android)
+  useEffect(() => {
+    const handleGlobalPointerEnd = (e) => {
+      const ps = pointerStateRef.current;
+      if ((!ps.active && !ps.pending) || (e.pointerId != null && ps.pointerId !== e.pointerId)) {
+        return;
+      }
+      if (ps.dragged) {
+        suppressClickUntilRef.current = Date.now() + 350;
+      }
+      resetJoystick();
+    };
+    const handleWindowBlur = () => {
+      const ps = pointerStateRef.current;
+      if (ps.active || ps.pending) {
+        resetJoystick();
+      }
+    };
+    window.addEventListener('pointerup', handleGlobalPointerEnd);
+    window.addEventListener('pointercancel', handleGlobalPointerEnd);
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('pointerup', handleGlobalPointerEnd);
+      window.removeEventListener('pointercancel', handleGlobalPointerEnd);
+      window.removeEventListener('blur', handleWindowBlur);
+    };
+  }, [resetJoystick]);
+
   const handlePointerDown = (e) => {
     if (isMovementLocked) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (isInteractiveTarget(e.target)) return;
+    if (isHudControlTarget(e.target)) return;
 
+    const isWorldObj = isWorldInteractiveTarget(e.target);
+
+    if (isWorldObj) {
+      // Chạm lên vật thể trên bản đồ (thú cưng, cổng, lọ sao, hộp thoại):
+      // Tap (< 8px) vẫn click bình thường; kéo (>= 8px) lập tức chuyển sang Joystick!
+      pointerStateRef.current = {
+        active: false,
+        pending: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dragged: false,
+      };
+      return;
+    }
+
+    const origin = clampJoystickOrigin(e.clientX, e.clientY);
     pointerStateRef.current = {
       active: true,
+      pending: false,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
+      dragged: false,
     };
     joystickVectorRef.current = { vx: 0, vy: 0 };
     setJoystickUi({
-      originX: e.clientX,
-      originY: e.clientY,
+      originX: origin.x,
+      originY: origin.y,
       dx: 0,
       dy: 0,
     });
@@ -457,16 +538,36 @@ export default function TownStreetScene({
 
   const handlePointerMove = (e) => {
     const ps = pointerStateRef.current;
-    if (!ps.active || ps.pointerId !== e.pointerId) return;
+    if ((!ps.active && !ps.pending) || ps.pointerId !== e.pointerId) return;
 
     const rawDx = e.clientX - ps.startX;
     const rawDy = e.clientY - ps.startY;
     const dist = Math.hypot(rawDx, rawDy);
 
+    // Nếu đang chờ kéo từ vật thể bản đồ: vượt ngưỡng 8px sẽ lập tức kích hoạt Joystick
+    if (ps.pending) {
+      if (dist < WORLD_DRAG_THRESHOLD) return;
+      ps.pending = false;
+      ps.active = true;
+      ps.dragged = true;
+      setIsFollowAvatar(true);
+      try {
+        containerRef.current?.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+
+    const origin = clampJoystickOrigin(ps.startX, ps.startY);
+
     if (dist < 4) {
       joystickVectorRef.current = { vx: 0, vy: 0 };
-      setJoystickUi({ originX: ps.startX, originY: ps.startY, dx: 0, dy: 0 });
+      setJoystickUi({ originX: origin.x, originY: origin.y, dx: 0, dy: 0 });
       return;
+    }
+
+    if (dist >= WORLD_DRAG_THRESHOLD) {
+      ps.dragged = true;
     }
 
     const clamped = Math.min(dist, JOYSTICK_MAX_RADIUS);
@@ -479,8 +580,8 @@ export default function TownStreetScene({
       vy: ny * strength,
     };
     setJoystickUi({
-      originX: ps.startX,
-      originY: ps.startY,
+      originX: origin.x,
+      originY: origin.y,
       dx: nx * clamped,
       dy: ny * clamped,
     });
@@ -488,8 +589,18 @@ export default function TownStreetScene({
 
   const handlePointerUpOrCancel = (e) => {
     const ps = pointerStateRef.current;
-    if (!ps.active || ps.pointerId !== e.pointerId) return;
+    if ((!ps.active && !ps.pending) || ps.pointerId !== e.pointerId) return;
+    if (ps.dragged) {
+      suppressClickUntilRef.current = Date.now() + 350;
+    }
     resetJoystick();
+  };
+
+  const handleClickCapture = (e) => {
+    if (Date.now() < suppressClickUntilRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   };
 
   const hasActiveDialogue = Boolean(dialogueData?.activeNearLandmark && !isMovementLocked);
@@ -504,11 +615,12 @@ export default function TownStreetScene({
         touchAction: 'none'
       }}
       className="relative w-screen overflow-hidden select-none cursor-grab active:cursor-grabbing"
-      ref={setTownOverlayHost}
+      ref={handleContainerRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}
       onPointerCancel={handlePointerUpOrCancel}
+      onClickCapture={handleClickCapture}
     >
       {/* ================= HUD CỐ ĐỊNH TRÊN CÙNG: TIÊU ĐỀ & BỘ ĐẾM SAO ================= */}
       <div
@@ -662,7 +774,7 @@ export default function TownStreetScene({
       {mapLockNotice && (
         <div
           style={{ top: 'calc(max(0.75rem, env(safe-area-inset-top)) + 56px)' }}
-          className="fixed left-1/2 -translate-x-1/2 z-[1150] px-4 py-2.5 rounded-2xl bg-[#FFF3B0] border-[2.5px] border-[#593A47] shadow-[0_5px_0_#593A47] text-xs sm:text-sm font-black text-[#593A47] text-center max-w-[92vw] pop-in"
+          className="fixed left-1/2 -translate-x-1/2 z-[1150] px-4 py-2.5 rounded-2xl bg-[#FFF3B0] border-[2.5px] border-[#593A47] shadow-[0_5px_0_#593A47] text-xs sm:text-sm font-black text-[#593A47] text-center max-w-[92vw] pointer-events-none pop-in"
         >
           {mapLockNotice}
         </div>
@@ -753,6 +865,7 @@ export default function TownStreetScene({
         {currentMapId === 'map_hope_hill' && (
           <button
             type="button"
+            data-world-interactive="true"
             onClick={(e) => {
               e.stopPropagation();
               onOpenHistoryModal?.();
@@ -816,6 +929,7 @@ export default function TownStreetScene({
             <button
               key={`${kind}_${quest.id}_${target.id}`}
               type="button"
+              data-world-interactive="true"
               onClick={(e) => {
                 e.stopPropagation();
                 if (kind === 'daily_collect') {
@@ -867,6 +981,7 @@ export default function TownStreetScene({
               >
                 <button
                   type="button"
+                  data-world-interactive="true"
                   onClick={() => handleTriggerPortal(portal)}
                   title={
                     isPortalUnlocked
@@ -879,7 +994,7 @@ export default function TownStreetScene({
                   <div className="relative flex items-center justify-center">
                     {/* Hào quang 2 lớp tỏa sáng rực nổi bật khỏi nền bản đồ */}
                     <div
-                      className={`absolute -inset-3 rounded-full blur-md animate-pulse ${
+                      className={`pointer-events-none absolute -inset-3 rounded-full blur-md animate-pulse ${
                         !isPortalUnlocked
                           ? 'bg-[#475569]/55'
                           : isMischief
@@ -888,7 +1003,7 @@ export default function TownStreetScene({
                       }`}
                     />
                     <div
-                      className={`absolute -inset-1 rounded-full border-[2.5px] animate-ping opacity-55 ${
+                      className={`pointer-events-none absolute -inset-1 rounded-full border-[2.5px] animate-ping opacity-55 ${
                         !isPortalUnlocked
                           ? 'border-[#CBD5E1]'
                           : isMischief
@@ -1015,7 +1130,7 @@ export default function TownStreetScene({
             left: `${joystickUi.originX}px`,
             top: `${joystickUi.originY}px`,
           }}
-          className="fixed -translate-x-1/2 -translate-y-1/2 z-[930] pointer-events-none select-none"
+          className="fixed -translate-x-1/2 -translate-y-1/2 z-[965] pointer-events-none select-none"
         >
           <div className="w-[88px] h-[88px] rounded-full bg-white/35 border-[2.5px] border-[#593A47]/65 backdrop-blur-[1px] shadow-[0_4px_12px_rgba(89,58,71,0.2)] flex items-center justify-center">
             <div
@@ -1033,6 +1148,7 @@ export default function TownStreetScene({
       {/* ================= HỘP THOẠI HỘI THOẠI CỐ ĐỊNH Ở ĐÁY MÀN HÌNH (SAFE-AREA) ================= */}
       {hasActiveDialogue && (
         <div
+          data-world-interactive="true"
           style={{ bottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
           className="fixed left-1/2 !-translate-x-1/2 z-[960] w-full max-w-xl sm:max-w-2xl px-3 sm:px-4 pointer-events-auto dialogue-box pop-in select-none"
         >
