@@ -80,8 +80,12 @@ export function loadInitialState() {
       TOTAL_INITIAL_STARS - (saved.drawnStarIds ? saved.drawnStarIds.length : 0)
     );
   }
-  if (typeof saved.townUnlockedToday !== 'boolean') {
-    saved.townUnlockedToday = (saved.todayHistory && saved.todayHistory.length > 0) || false;
+  const hasDrawnToday = Boolean(
+    (Array.isArray(saved.todayHistory) && saved.todayHistory.length > 0) ||
+    (typeof saved.lastDrawTimestamp === 'number' && saved.lastDrawTimestamp > 0)
+  );
+  if (typeof saved.townUnlockedToday !== 'boolean' || hasDrawnToday) {
+    saved.townUnlockedToday = saved.townUnlockedToday || hasDrawnToday;
   }
   if (!Array.isArray(saved.sheetWishes)) {
     saved.sheetWishes = DEFAULT_SHEET_WISHES;

@@ -6,7 +6,15 @@
 
 import { SafeStorage } from '../utils/storage';
 
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '');
+const RAW_SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+const SUPABASE_URL = (() => {
+  if (!RAW_SUPABASE_URL) return '';
+  try {
+    return new URL(RAW_SUPABASE_URL).origin;
+  } catch {
+    return RAW_SUPABASE_URL.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+  }
+})();
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 const SESSION_STORAGE_KEY = 'TTSB_SB_SESSION_V1';
 

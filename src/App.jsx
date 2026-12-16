@@ -790,10 +790,19 @@ export default function App() {
     });
   };
 
-  // Bước 2: Bấm "Mở hộp sao" -> Ẩn Modal cảm xúc & Hiện Modal Hộp Sao
+  // Bước 2: Bấm "Mở hộp sao" -> Ẩn Modal cảm xúc & Hiện Modal Hộp Sao (nếu đã rút sao rồi thì vào thẳng thư/thị trấn, không bị kẹt cooldown)
   const handleProceedToJarModal = () => {
     if (!appState.selectedMood) {
       showToast('👆 Hãy chọn cảm xúc của bạn trước nhé!');
+      return;
+    }
+    if (remainingCooldownMs > 0) {
+      if (appState.todayHistory && appState.todayHistory.length > 0) {
+        setActiveLetter(appState.todayHistory[0]);
+        setModalStep('letter');
+      } else {
+        handleCloseLetterAndUnlockTown();
+      }
       return;
     }
     setModalStep('jar');
@@ -803,6 +812,12 @@ export default function App() {
   const handleDrawStar = () => {
     if (remainingCooldownMs > 0) {
       showToast(`⏳ Mỗi thiết bị chỉ mở sao 4 giờ 1 lần! Còn ${formatDurationHMS(remainingCooldownMs)} nữa nhé.`);
+      if (appState.todayHistory && appState.todayHistory.length > 0) {
+        setActiveLetter(appState.todayHistory[0]);
+        setModalStep('letter');
+      } else {
+        handleCloseLetterAndUnlockTown();
+      }
       return;
     }
 
@@ -877,6 +892,7 @@ export default function App() {
       ),
       drawnStarIds: [...(prev.drawnStarIds || []), chosenStar.id],
       lastDrawTimestamp: Date.now(),
+      townUnlockedToday: true,
       todayHistory: [historyRecord, ...(prev.todayHistory || [])]
     }));
 
