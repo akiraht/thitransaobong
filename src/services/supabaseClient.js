@@ -203,18 +203,35 @@ export async function signUpResidentOnCloud({ username, password }) {
   if (!result.ok) return result;
 
   const data = result.data || {};
-  // Trường hợp Supabase tắt Confirm email -> trả về luôn access_token + user
-  if (data.access_token && data.user?.id) {
-    saveSupabaseSession(data);
-    return { ok: true, session: loadSupabaseSession(), user: data.user };
+  const sessionObj = data.session?.access_token ? data.session : data.access_token ? data : null;
+  const userObj = sessionObj?.user || data.user || (data.id ? data : null);
+
+  // 1. Trường hợp signup trả luôn session (ở root hoặc lồng trong data.session)
+  if (sessionObj?.access_token && userObj?.id) {
+    saveSupabaseSession({ ...sessionObj, user: userObj });
+    return { ok: true, session: loadSupabaseSession(), user: userObj };
   }
 
-  // Trường hợp Supabase bật Confirm email -> user đã tạo nhưng chưa có session
+  // 2. Fallback: nếu signup tạo user xong nhưng chưa kèm token -> thử đăng nhập luôn
+  const autoLogin = await signInResidentOnCloud({ username, password });
+  if (autoLogin.ok && autoLogin.user?.id) {
+    return autoLogin;
+  }
+
+  // 3. Chỉ báo cần tắt Confirm email khi đăng nhập thực sự bị chặn do chưa xác minh email
+  const loginErr = String(autoLogin.error || '').toLowerCase();
+  if (loginErr.includes('not confirmed') || loginErr.includes('confirm')) {
+    return {
+      ok: true,
+      needsEmailConfirm: true,
+      user: userObj,
+      session: null,
+    };
+  }
+
   return {
-    ok: true,
-    needsEmailConfirm: true,
-    user: data.user || data,
-    session: null,
+    ok: false,
+    error: autoLogin.error || 'Tài khoản đã được tạo nhưng chưa lấy được phiên đăng nhập.',
   };
 }
 
