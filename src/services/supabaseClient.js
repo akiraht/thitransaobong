@@ -24,18 +24,19 @@ export const isSupabaseConfigured = Boolean(
 
 /**
  * Chuyển username cư dân bất kỳ (kể cả có dấu/khoảng trắng) thành email hợp lệ cho Supabase Auth.
+ * Dùng tên miền chuẩn `@ttsb.com` và loại bỏ dấu chấm đầu/cuối để luôn vượt qua bộ lọc email của GoTrue.
  */
 export function usernameToAuthEmail(username) {
   const clean = String(username || '').trim().toLowerCase();
   if (!clean) return '';
-  if (/^[a-z0-9._-]{3,32}$/.test(clean)) {
-    return `${clean}@resident.saobong.town`;
+  if (/^[a-z0-9][a-z0-9_-]{1,30}[a-z0-9]$/.test(clean)) {
+    return `${clean}@ttsb.com`;
   }
   const bytes = new TextEncoder().encode(clean);
   const hex = Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return `u_${hex}@resident.saobong.town`;
+  return `u${hex}@ttsb.com`;
 }
 
 // ============================================================================

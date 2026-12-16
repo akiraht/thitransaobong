@@ -85,7 +85,10 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_device_id TEXT;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_ip TEXT;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
-CREATE INDEX IF NOT EXISTS idx_profiles_username_lower ON public.profiles (LOWER(username));
+DROP INDEX IF EXISTS public.idx_profiles_username_lower;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_username_lower
+  ON public.profiles (LOWER(username))
+  WHERE username IS NOT NULL;
 
 -- ============================================================================
 -- 2. BẢNG LỜI CHÚC CỘNG ĐỒNG TRÊN BẦU TRỜI SAO (wishes)

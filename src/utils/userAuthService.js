@@ -496,7 +496,13 @@ export async function registerUserAccount({ username, password }) {
     const signUpRes = await signUpResidentOnCloud({ username: cleanUsername, password });
     if (!signUpRes.ok && !signUpRes.networkError) {
       const msgLower = String(signUpRes.error || '').toLowerCase();
-      if (msgLower.includes('already registered') || msgLower.includes('already exists')) {
+      const errCode = String(signUpRes.data?.error_code || '').toLowerCase();
+      if (
+        msgLower.includes('already registered') ||
+        msgLower.includes('already exists') ||
+        msgLower.includes('duplicate') ||
+        errCode === 'user_already_exists'
+      ) {
         return {
           ok: false,
           error: 'Tên đăng nhập này đã có cư dân sử dụng rồi. Bạn chọn tên khác hoặc chuyển sang Đăng nhập nhé!',
